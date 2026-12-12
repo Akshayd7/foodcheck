@@ -467,7 +467,7 @@ function factsOf(n){
     show(pick);
   }
 
-  function shrink(file){
+  function attempt(file){
     return new Promise(function(resolve, reject){
       var url = URL.createObjectURL(file);
       var img = new Image();
@@ -488,6 +488,12 @@ function factsOf(n){
       };
       img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('image')); };
       img.src = url;
+    });
+  }
+
+  function shrink(file){
+    return attempt(file).catch(function(){
+      return new Promise(function(res){ setTimeout(res, 600); }).then(function(){ return attempt(file); });
     });
   }
 

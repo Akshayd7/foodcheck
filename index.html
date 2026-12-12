@@ -77,6 +77,31 @@
     max-height:220px; overflow:auto;
   }
   #error p{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:16px; font-size:16px}
+  .slot{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+  .slotHead{font-size:15px;font-weight:650;color:var(--muted);margin:0 0 8px}
+  .slotImg{display:block;width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin:0 0 10px}
+  .small{display:block;width:100%;min-height:44px;margin:0;font-size:15px;font-family:inherit;
+    border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+  .hint{color:var(--muted);font-size:15px;margin:0 0 16px}
+  .cmpTop{border-radius:20px;padding:20px;color:#fff;margin:0 0 18px;background:var(--ink)}
+  .cmpWin{font-size:26px;font-weight:700;line-height:1.2}
+  .cmpWhy{font-size:15px;opacity:.95;margin-top:6px}
+  .cmpHeads{display:flex;gap:10px;margin:0 0 14px}
+  .cmpHead{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+  .cmpHead .chip{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+  .chipA{background:#334155}
+  .chipB{background:#475569}
+  .cmpHead .hw{font-size:17px;font-weight:700}
+  .cmpHead .hs{font-size:13px;color:var(--muted);margin-top:2px}
+  .hw.good{color:var(--good)} .hw.mid{color:var(--mid)} .hw.bad{color:var(--bad)}
+  table.cmpTable{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid var(--line);
+    border-radius:14px;overflow:hidden;margin:0 0 14px;font-size:15px}
+  table.cmpTable td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.cmpTable tr:last-child td{border-bottom:0}
+  table.cmpTable td.k{color:var(--muted);font-size:14px;width:40%}
+  table.cmpTable td.v{font-weight:600;width:30%}
+  table.cmpTable td.win{background:#ecfdf3}
+  table.cmpTable td.none{color:#a6b0bf;font-weight:400}
   footer{color:#94a0b3; font-size:13px; margin-top:26px; text-align:center}
   [hidden]{display:none !important}
 </style>
@@ -91,11 +116,47 @@
   <section id="pick">
     <button id="btnCam" class="big primary" type="button">Photo lo</button>
     <button id="btnGal" class="big" type="button">Gallery se chuno</button>
+    <button id="btnCmpMode" class="big" type="button">Do packet compare karo</button>
     <details class="manual">
       <summary>Photo se nahi padha? Text likh do</summary>
       <textarea id="manualText" placeholder="Ingredients aur nutrition ki lines yahan likh do"></textarea>
       <button id="btnManual" class="big" type="button">Check karo</button>
     </details>
+  </section>
+
+  <section id="cmpPick" hidden>
+    <p class="hint">Do packet ke label ki photo lo. Dono ka side by side compare hoga.</p>
+    <div class="slot">
+      <div class="slotHead">Packet A</div>
+      <img id="imgA" class="slotImg" alt="" hidden>
+      <button id="btnACam" class="big primary" type="button">A ki photo lo</button>
+      <button id="btnAGal" class="small" type="button">A gallery se</button>
+    </div>
+    <div class="slot">
+      <div class="slotHead">Packet B</div>
+      <img id="imgB" class="slotImg" alt="" hidden>
+      <button id="btnBCam" class="big primary" type="button">B ki photo lo</button>
+      <button id="btnBGal" class="small" type="button">B gallery se</button>
+    </div>
+    <button id="btnCompare" class="big primary" type="button" disabled>Compare karo</button>
+    <button id="btnCmpBack" class="big" type="button">Wapas</button>
+  </section>
+
+  <section id="cmpResult" hidden>
+    <div class="cmpTop">
+      <div class="cmpWin" id="cmpWin"></div>
+      <div class="cmpWhy" id="cmpWhy"></div>
+    </div>
+    <div class="cmpHeads">
+      <div class="cmpHead"><span class="chip chipA">A</span><div class="hw" id="hwA"></div><div class="hs" id="hsA"></div></div>
+      <div class="cmpHead"><span class="chip chipB">B</span><div class="hw" id="hwB"></div><div class="hs" id="hsB"></div></div>
+    </div>
+    <table class="cmpTable"><tbody id="cmpRows"></tbody></table>
+    <p class="basis" id="cmpNote"></p>
+    <h2 id="cmpAltHead">Behtar options</h2>
+    <div id="cmpAlts" class="alts"></div>
+    <p class="aff">Ye Amazon India ke search links hain. Inse kuch kharida to commission mil sakta hai.</p>
+    <button id="btnCmpAgain" class="big" type="button">Dobara compare karo</button>
   </section>
 
   <section id="working" hidden>
@@ -130,6 +191,10 @@
 
 <input id="fileCam" type="file" accept="image/*" capture="environment" hidden>
 <input id="fileGal" type="file" accept="image/*" hidden>
+<input id="fileACam" type="file" accept="image/*" capture="environment" hidden>
+<input id="fileAGal" type="file" accept="image/*" hidden>
+<input id="fileBCam" type="file" accept="image/*" capture="environment" hidden>
+<input id="fileBGal" type="file" accept="image/*" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
@@ -334,6 +399,7 @@ function analyzeLabel(rawText){
   if (nut.fibre !== null && nut.fibre >= 6) add(-0.8, 'Fibre ' + fmt(nut.fibre) + ' g per 100 g, achha');
 
   /* --- ingredient based --- */
+  var ingInfo = { additives: 0, palmOil: false, maida: false, syrup: false, wholeGrain: false };
   if (hasIng){
     if (/(palm\s*oil|palmolein|vanaspati|hydrogenated|interesterified|shortening|margarine|dalda|edible vegetable oil|refined (?:sunflower|soyabean|soybean|rice bran|groundnut|cottonseed|coconut) oil)/.test(ing))
       add(2.5, 'Refined ya palm oil use hua hai');
@@ -357,6 +423,11 @@ function analyzeLabel(rawText){
         hits[key] = true;
       }
     }
+    ingInfo.additives = count;
+    ingInfo.palmOil = /(palm\s*oil|palmolein|vanaspati|hydrogenated|interesterified|shortening|margarine|dalda|edible vegetable oil|refined (?:sunflower|soyabean|soybean|rice bran|groundnut|cottonseed|coconut) oil)/.test(ing);
+    ingInfo.maida = /(refined wheat flour|maida|refined flour)/.test(ing);
+    ingInfo.syrup = /(glucose syrup|high fructose|corn syrup|invert sugar|liquid glucose|maltodextrin|dextrose|fructose)/.test(ing);
+    ingInfo.wholeGrain = /(whole\s*wheat|whole\s*grain|wholegrain|\batta\b|chakki|besan|chana|gram flour|moong|rajma|\bdal\b|oats|millet|ragi|jowar|bajra|quinoa|brown rice)/.test(ing);
     if (count >= 5) add(3, count + ' additive / INS number mile');
     else if (count >= 2) add(1.6, count + ' additive / INS number mile');
     else if (count === 1) add(1, '1 additive mila hai');
@@ -412,7 +483,8 @@ function analyzeLabel(rawText){
   return {
     ok: true, level: level, word: word, sub: sub, reasons: out,
     facts: factsOf(nut), basisNote: basisNote,
-    alts: alternativesFor(text)
+    alts: alternativesFor(text),
+    score: score, nut: nut, ing: ingInfo, text: text
   };
 }
 
@@ -438,15 +510,33 @@ function factsOf(n){
   var working = document.getElementById('working');
   var result = document.getElementById('result');
   var errBox = document.getElementById('error');
+  var cmpPick = document.getElementById('cmpPick');
+  var cmpResult = document.getElementById('cmpResult');
   var statusText = document.getElementById('statusText');
   var barFill = document.getElementById('barFill');
   var previewImg = document.getElementById('previewImg');
+  var manualText = document.getElementById('manualText');
   var fileCam = document.getElementById('fileCam');
   var fileGal = document.getElementById('fileGal');
-  var manualText = document.getElementById('manualText');
+  var fileACam = document.getElementById('fileACam');
+  var fileAGal = document.getElementById('fileAGal');
+  var fileBCam = document.getElementById('fileBCam');
+  var fileBGal = document.getElementById('fileBGal');
+  var imgA = document.getElementById('imgA');
+  var imgB = document.getElementById('imgB');
+  var btnCompare = document.getElementById('btnCompare');
+  var shotA = null, shotB = null;
 
-  function show(el){ [pick, working, result, errBox].forEach(function(s){ s.hidden = (s !== el); }); }
+  function show(el){
+    [pick, working, result, errBox, cmpPick, cmpResult].forEach(function(s){ s.hidden = (s !== el); });
+  }
   function progress(p, msg){ barFill.style.width = Math.round(p * 100) + '%'; if (msg) statusText.textContent = msg; }
+  function fail(msg, detail){
+    var box = document.getElementById('errorText');
+    box.textContent = msg;
+    box.setAttribute('data-err', detail ? String(detail).slice(0, 300) : '');
+    show(errBox);
+  }
 
   document.getElementById('btnCam').onclick = function(){ fileCam.click(); };
   document.getElementById('btnGal').onclick = function(){ fileGal.click(); };
@@ -460,6 +550,32 @@ function factsOf(n){
   };
   document.getElementById('btnAgain').onclick = reset;
   document.getElementById('btnRetry').onclick = reset;
+
+  document.getElementById('btnCmpMode').onclick = function(){ resetCompare(); show(cmpPick); };
+  document.getElementById('btnCmpBack').onclick = function(){ show(pick); };
+  document.getElementById('btnCmpAgain').onclick = function(){ resetCompare(); show(cmpPick); };
+  document.getElementById('btnACam').onclick = function(){ fileACam.click(); };
+  document.getElementById('btnAGal').onclick = function(){ fileAGal.click(); };
+  document.getElementById('btnBCam').onclick = function(){ fileBCam.click(); };
+  document.getElementById('btnBGal').onclick = function(){ fileBGal.click(); };
+  fileACam.onchange = function(){ if (fileACam.files[0]) setSlot('a', fileACam.files[0]); };
+  fileAGal.onchange = function(){ if (fileAGal.files[0]) setSlot('a', fileAGal.files[0]); };
+  fileBCam.onchange = function(){ if (fileBCam.files[0]) setSlot('b', fileBCam.files[0]); };
+  fileBGal.onchange = function(){ if (fileBGal.files[0]) setSlot('b', fileBGal.files[0]); };
+  btnCompare.onclick = runCompare;
+
+  function setSlot(which, file){
+    if (which === 'a'){ shotA = file; imgA.src = URL.createObjectURL(file); imgA.hidden = false; }
+    else { shotB = file; imgB.src = URL.createObjectURL(file); imgB.hidden = false; }
+    btnCompare.disabled = !(shotA && shotB);
+  }
+
+  function resetCompare(){
+    shotA = null; shotB = null;
+    fileACam.value = ''; fileAGal.value = ''; fileBCam.value = ''; fileBGal.value = '';
+    imgA.hidden = true; imgB.hidden = true; imgA.removeAttribute('src'); imgB.removeAttribute('src');
+    btnCompare.disabled = true;
+  }
 
   function reset(){
     fileCam.value = ''; fileGal.value = '';
@@ -498,42 +614,53 @@ function factsOf(n){
     });
   }
 
-  function fail(msg, detail){
-    var box = document.getElementById('errorText');
-    box.textContent = msg;
-    box.setAttribute('data-err', detail ? String(detail).slice(0, 300) : '');
-    show(errBox);
+  async function ocrImage(file, base, span){
+    var dataUrl = await shrink(file);
+    var worker = null;
+    try {
+      worker = await Tesseract.createWorker('eng', 1, {
+        logger: function(m){
+          if (m && m.status === 'recognizing text') progress(base + (m.progress || 0) * span, statusText.textContent);
+        }
+      });
+      var res = await worker.recognize(dataUrl);
+      return (res && res.data && res.data.text) || '';
+    } finally {
+      if (worker){ try { await worker.terminate(); } catch(e){} }
+    }
   }
 
   async function runImage(file){
     show(working);
     try { previewImg.src = URL.createObjectURL(file); } catch(e){}
     progress(0.08, 'Photo padh raha hu...');
-    var dataUrl;
     try {
-      dataUrl = await shrink(file);
-    } catch(e){
-      fail('Photo khul nahi payi. Dobara photo lo.', e && (e.message || e));
-      return;
-    }
-    var worker = null;
-    try {
-      progress(0.15, 'Taiyari ho rahi hai...');
-      worker = await Tesseract.createWorker('eng', 1, {
-        logger: function(m){
-          if (m && m.status === 'recognizing text') progress(0.15 + (m.progress || 0) * 0.75, 'Photo padh raha hu...');
-        }
-      });
-      var res = await worker.recognize(dataUrl);
-      var txt = (res && res.data && res.data.text) || '';
+      var txt = await ocrImage(file, 0.1, 0.8);
       progress(0.95, 'Label samajh raha hu...');
       var a = analyzeLabel(txt);
       if (!a.ok){ fail(a.reason, 'short-text:' + txt.length); return; }
       render(a, txt);
     } catch(e){
       fail('Photo process nahi ho payi. Ek baar aur try karo, ya label ka text likh do.', e && (e.stack || e.message || e));
-    } finally {
-      if (worker){ try { await worker.terminate(); } catch(e){} }
+    }
+  }
+
+  async function runCompare(){
+    show(working);
+    progress(0.05, 'A padh raha hu...');
+    try {
+      var ta = await ocrImage(shotA, 0.05, 0.42);
+      progress(0.5, 'B padh raha hu...');
+      var tb = await ocrImage(shotB, 0.5, 0.42);
+      progress(0.95, 'Compare kar raha hu...');
+      var A = analyzeLabel(ta), B = analyzeLabel(tb);
+      if (!A.ok || !B.ok){
+        fail((!A.ok ? 'A' : 'B') + ' ka label padha nahi gaya. Roshni me, label ke seedha saamne se photo lo.', 'cmp');
+        return;
+      }
+      renderCompare(A, B);
+    } catch(e){
+      fail('Compare nahi ho paya. Ek baar aur try karo.', e && (e.stack || e.message || e));
     }
   }
 
@@ -556,9 +683,15 @@ function factsOf(n){
       s.textContent = f;
       facts.appendChild(s);
     });
-    var alts = document.getElementById('alts');
-    alts.innerHTML = '';
-    (a.alts || []).forEach(function(it){
+    fillAlts(document.getElementById('alts'), a.alts);
+    document.getElementById('basis').textContent = a.basisNote;
+    document.getElementById('rawText').textContent = (rawText || '').slice(0, 3000);
+    show(result);
+  }
+
+  function fillAlts(host, list){
+    host.innerHTML = '';
+    (list || []).forEach(function(it){
       var link = document.createElement('a');
       link.className = 'alt';
       link.href = it.url;
@@ -572,11 +705,96 @@ function factsOf(n){
       c.textContent = 'Amazon India pe search karo';
       link.appendChild(t);
       link.appendChild(c);
-      alts.appendChild(link);
+      host.appendChild(link);
     });
-    document.getElementById('basis').textContent = a.basisNote;
-    document.getElementById('rawText').textContent = (rawText || '').slice(0, 3000);
-    show(result);
+  }
+
+  function row(label, av, bv, winner){
+    var tr = document.createElement('tr');
+    var k = document.createElement('td'); k.className = 'k'; k.textContent = label;
+    var a = document.createElement('td'); a.className = 'v' + (av === null ? ' none' : '') + (winner === 'a' ? ' win' : '');
+    a.textContent = av === null ? 'nahi mila' : av;
+    var b = document.createElement('td'); b.className = 'v' + (bv === null ? ' none' : '') + (winner === 'b' ? ' win' : '');
+    b.textContent = bv === null ? 'nahi mila' : bv;
+    tr.appendChild(k); tr.appendChild(a); tr.appendChild(b);
+    document.getElementById('cmpRows').appendChild(tr);
+  }
+
+  function renderCompare(A, B){
+    var d = A.score - B.score;
+    var winner = Math.abs(d) < 0.75 ? null : (d < 0 ? 'a' : 'b');
+    var W = winner === 'a' ? A : B, L = winner === 'a' ? B : A;
+    var wn = winner === 'a' ? 'A' : 'B', ln = winner === 'a' ? 'B' : 'A';
+
+    document.getElementById('cmpWin').textContent =
+      winner ? (W.level === 'bad' ? wn + ' kam kharab hai' : wn + ' behtar hai') : 'Dono lagbhag barabar hain';
+
+    var why = [];
+    if (winner){
+      var wa = W.nut, la = L.nut;
+      if (wa.sugar !== null && la.sugar !== null && la.sugar - wa.sugar >= 2)
+        why.push('sugar kam (' + wn + ' ' + fmt(wa.sugar) + ' g, ' + ln + ' ' + fmt(la.sugar) + ' g)');
+      if (wa.salt !== null && la.salt !== null && la.salt - wa.salt >= 0.25)
+        why.push('salt kam (' + wn + ' ' + fmt(wa.salt) + ' g, ' + ln + ' ' + fmt(la.salt) + ' g)');
+      if (wa.satFat !== null && la.satFat !== null && la.satFat - wa.satFat >= 1.5)
+        why.push('sat fat kam (' + wn + ' ' + fmt(wa.satFat) + ' g, ' + ln + ' ' + fmt(la.satFat) + ' g)');
+      if (L.ing.additives - W.ing.additives >= 1)
+        why.push('additives kam (' + wn + ' ' + W.ing.additives + ', ' + ln + ' ' + L.ing.additives + ')');
+      if (W.ing.palmOil === false && L.ing.palmOil === true)
+        why.push('palm ya refined oil sirf ' + ln + ' me hai');
+      if (W.ing.maida === false && L.ing.maida === true)
+        why.push('maida sirf ' + ln + ' me hai');
+      if (!why.length) why.push('score ka farak chhota hai, dono ka nutrition kareeb hai');
+    } else {
+      why.push('Sugar, salt aur additives me bada farak nahi mila');
+    }
+    document.getElementById('cmpWhy').textContent = why.slice(0, 2).join(', ') + '.';
+
+    var hwA = document.getElementById('hwA'), hwB = document.getElementById('hwB');
+    hwA.textContent = A.word; hwA.className = 'hw ' + A.level;
+    hwB.textContent = B.word; hwB.className = 'hw ' + B.level;
+    document.getElementById('hsA').textContent = A.sub;
+    document.getElementById('hsB').textContent = B.sub;
+
+    var rows = document.getElementById('cmpRows');
+    rows.innerHTML = '';
+    [['sugar', 'Sugar'], ['salt', 'Salt'], ['satFat', 'Saturated fat'], ['fat', 'Fat'],
+     ['protein', 'Protein'], ['fibre', 'Fibre']].forEach(function(pair){
+      var k = pair[0], label = pair[1] + ' / 100 g';
+      var a = A.nut[k], b = B.nut[k];
+      var win = null;
+      if (a !== null && b !== null && a !== b){
+        var lowerBetter = (k === 'sugar' || k === 'salt' || k === 'satFat' || k === 'fat');
+        win = (lowerBetter ? (a < b) : (a > b)) ? 'a' : 'b';
+      }
+      row(label, a === null ? null : fmt(a) + ' g', b === null ? null : fmt(b) + ' g', win);
+    });
+    var cwin = null;
+    if (A.ing.additives !== B.ing.additives) cwin = A.ing.additives < B.ing.additives ? 'a' : 'b';
+    row('Additives / INS', String(A.ing.additives), String(B.ing.additives), cwin);
+    row('Palm / refined oil', A.ing.palmOil ? 'haan' : 'nahi', B.ing.palmOil ? 'haan' : 'nahi',
+        A.ing.palmOil === B.ing.palmOil ? null : (A.ing.palmOil ? 'b' : 'a'));
+    row('Maida', A.ing.maida ? 'haan' : 'nahi', B.ing.maida ? 'haan' : 'nahi',
+        A.ing.maida === B.ing.maida ? null : (A.ing.maida ? 'b' : 'a'));
+    row('Chhupa sugar (syrup)', A.ing.syrup ? 'haan' : 'nahi', B.ing.syrup ? 'haan' : 'nahi',
+        A.ing.syrup === B.ing.syrup ? null : (A.ing.syrup ? 'b' : 'a'));
+
+    var notes = [];
+    if (A.basisNote.indexOf('nahi mila') >= 0 || B.basisNote.indexOf('nahi mila') >= 0)
+      notes.push('Ek label par nutrition table nahi mila, wahan "nahi mila" likha hai. Wo row compare me nahi li gayi.');
+    notes.push('Sirf label par jo likha hai wahi compare hua hai.');
+    document.getElementById('cmpNote').textContent = notes.join(' ');
+
+    var head = document.getElementById('cmpAltHead');
+    if (winner){
+      head.textContent = ln + ' ke behtar options';
+      fillAlts(document.getElementById('cmpAlts'), L.alts);
+    } else {
+      head.textContent = 'Behtar options';
+      fillAlts(document.getElementById('cmpAlts'), A.alts);
+    }
+    show(cmpResult);
+    window.scrollTo(0, 0);
   }
 })();
 </script>

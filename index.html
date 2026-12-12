@@ -237,7 +237,7 @@
    (looks like "something-21"). This is the only line to change.
    ================================================================== */
 var AMAZON_TAG = 'akshyd23-21';
-var BUILD = 'b2026-12-12-1122';
+var BUILD = 'b2026-12-12-1130';
 
 var COUNTRY = 'in';
 var COUNTRY_AMZ = { in: 'https://www.amazon.in', us: 'https://www.amazon.com', uk: 'https://www.amazon.co.uk' };
@@ -592,7 +592,8 @@ var SNACKY = /(biscuit|chips|namkeen|snack|cookie|cracker|peanut|papad|mixture|b
 
 function detectStaple(text){
   if (SNACKY.test(text)) return null;
-  var head = text.replace(ingredientBlock(text), ' ').slice(0, 140);
+  var zone = text.replace(ingredientBlock(text), ' ').split(/per\s*100|per\s*serve|nutrition/i)[0];
+  var head = zone.slice(0, 140);
   if (/salt/.test(head) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
   for (var i = 0; i < STAPLES.length; i++){
     if (new RegExp(STAPLES[i].re.source).test(head)) return STAPLES[i].id;
@@ -1251,7 +1252,11 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
       ? t('missingLine', { list: miss.notPrinted.map(function(k){ return t(k); }).join(', ') }) : '';
     var line2 = (miss.unreadable && miss.unreadable.length)
       ? t('unreadableLine', { list: miss.unreadable.map(function(k){ return t(k); }).join(', ') }) : '';
-    document.getElementById('missing').textContent = [line1, line2].filter(Boolean).join('   ');
+    var mEl = document.getElementById('missing');
+    mEl.innerHTML = '';
+    [line1, line2].filter(Boolean).forEach(function(x){
+      var d = document.createElement('div'); d.textContent = x; mEl.appendChild(d);
+    });
     document.getElementById('basis').textContent = unitize(t(a.basisKey));
     var srcEl = document.getElementById('source');
     if (a.source){ srcEl.textContent = a.source; srcEl.hidden = false; } else { srcEl.hidden = true; srcEl.textContent = ''; }

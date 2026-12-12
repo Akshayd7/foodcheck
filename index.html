@@ -106,6 +106,11 @@
   table.cmpTable td.v{font-weight:600;width:30%}
   table.cmpTable td.win{background:#ecfdf3}
   table.cmpTable td.none{color:#a6b0bf;font-weight:400}
+  .bcrow{display:flex; gap:8px; margin:0 0 14px}
+  .bcinput{flex:1; min-height:56px; border:1.5px solid var(--line); border-radius:14px; padding:0 14px; font:inherit; font-size:16px; background:#fff}
+  .bcbtn{min-height:56px; padding:0 16px; border-radius:14px; border:1.5px solid var(--ink); background:var(--ink); color:#fff; font:inherit; font-size:16px; font-weight:600}
+  .verdict.staple{background:#334155}
+  .src{font-size:13px; color:var(--muted); margin:0 0 16px}
   footer{color:#94a0b3; font-size:13px; margin-top:26px; text-align:center}
   [hidden]{display:none !important}
 </style>
@@ -127,6 +132,10 @@
     <button id="btnCam" class="big primary" type="button"></button>
     <button id="btnGal" class="big" type="button"></button>
     <button id="btnCmpMode" class="big" type="button"></button>
+    <div class="bcrow">
+      <input id="bcInput" class="bcinput" type="tel" inputmode="numeric" autocomplete="off">
+      <button id="btnBc" class="bcbtn" type="button"></button>
+    </div>
     <details class="manual">
       <summary id="tManualSummary"></summary>
       <textarea id="manualText"></textarea>
@@ -168,6 +177,7 @@
     <div id="facts" class="facts"></div>
     <p id="missing" class="basis" style="margin-top:-8px"></p>
     <p id="basis" class="basis"></p>
+    <p id="source" class="src" hidden></p>
     <h2 id="tAlts"></h2>
     <div id="alts" class="alts"></div>
     <p class="aff" id="tAff1"></p>
@@ -208,6 +218,7 @@
 <input id="fileBGal" type="file" accept="image/*" hidden>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 /* ==================================================================
    AMAZON AFFILIATE TAG
@@ -215,6 +226,7 @@
    (looks like "something-21"). This is the only line to change.
    ================================================================== */
 var AMAZON_TAG = 'akshyd23-21';
+var BUILD = 'b2026-12-12-1020';
 
 /* ---------------- language ---------------- */
 var LANG = 'en';
@@ -306,6 +318,8 @@ var T = {
   nVitC: { en: 'Vitamin C', hi: 'Vitamin C' },
   nVitA: { en: 'Vitamin A', hi: 'Vitamin A' },
   nVitD: { en: 'Vitamin D', hi: 'Vitamin D' },
+  nSodium: { en: 'Sodium', hi: 'Sodium' },
+  nIodine: { en: 'Iodine', hi: 'Iodine' },
   missingLine: { en: 'Not on the label: {list}', hi: 'Label pe nahi likha: {list}' },
 
   cmpBetter: { en: '{x} is better', hi: '{x} behtar hai' },
@@ -328,7 +342,26 @@ var T = {
   notOnLabel: { en: 'not on label', hi: 'nahi mila' },
   noteMissing: { en: 'One label has no nutrition table, so those rows show "not on label" and were left out of the comparison.', hi: 'Ek label par nutrition table nahi mila, wahan "nahi mila" likha hai. Wo row compare me nahi li gayi.' },
   noteOnly: { en: 'Only what the two labels print was compared.', hi: 'Sirf label par jo likha hai wahi compare hua hai.' },
-  altsFor: { en: 'Better options for {x}', hi: '{x} ke behtar options' }
+  altsFor: { en: 'Better options for {x}', hi: '{x} ke behtar options' },
+  bcPlaceholder: { en: 'Barcode number', hi: 'Barcode number' },
+  btnBc: { en: 'Check barcode', hi: 'Barcode check karo' },
+  bcChecking: { en: 'Looking up the barcode...', hi: 'Barcode dekh raha hu...' },
+  bcBad: { en: 'That does not look like a barcode. It should be 8 to 13 digits.', hi: 'Ye barcode nahi lagta. 8 se 13 digit hone chahiye.' },
+  bcNotFound: { en: 'Open Food Facts has no entry for barcode {code}. Photograph the nutrition panel and I will read it from the label.', hi: 'Open Food Facts me barcode {code} nahi mila. Nutrition panel ki photo lo, main label se padh lunga.' },
+  bcSource: { en: 'Data from Open Food Facts, barcode {code}.', hi: 'Data Open Food Facts se, barcode {code}.' },
+  stSub: { en: 'This is an ingredient, not a snack. Judge it by how much you use, not by the pack.', hi: 'Ye ingredient hai, snack nahi. Packet se nahi, kitna use karte ho us se dekho.' },
+  stSalt: { en: 'Salt', hi: 'Salt' },
+  stSpice: { en: 'Spice mix', hi: 'Masala' },
+  stOil: { en: 'Cooking oil or ghee', hi: 'Tel ya ghee' },
+  stSugar: { en: 'Sugar or jaggery', hi: 'Sugar ya gud' },
+  stFlour: { en: 'Flour', hi: 'Atta ya flour' },
+  stGrain: { en: 'Grain or dal', hi: 'Anaj ya dal' },
+  stSaltNum: { en: 'Sodium {n} mg per 100 g. That is normal for salt.', hi: 'Sodium {n} mg per 100 g. Salt ke liye ye normal hai.' },
+  stSaltG: { en: 'Salt {n} g per 100 g.', hi: 'Salt {n} g per 100 g.' },
+  stIodine: { en: 'Iodine {n} mg per 100 g.', hi: 'Iodine {n} mg per 100 g.' },
+  stClaim: { en: 'The pack itself says {n}% less sodium than regular salt.', hi: 'Packet khud kehta hai regular salt se {n}% kam sodium.' },
+  stPlain: { en: 'Nothing here to judge like a snack: no added sugar, refined oil or additives in the ingredients.', hi: 'Yahan snack jaisa judge karne ko kuch nahi: na added sugar, na refined oil, na additive.' },
+  stNote: { en: 'Compared only with the same kind of product.', hi: 'Sirf usi tarah ke product se compare kiya.' }
 };
 
 function t(key, params){
@@ -360,7 +393,7 @@ function pickBasis(text){
     var win = text.slice(m.index, m.index + 800);
     var rest = win.slice(m[0].length);
     var cut = rest.search(/per\s*(?:serve|serving|pack|piece|30\s*g|1\s*serve|container)/);
-    if (cut > 0) win = win.slice(0, m[0].length + cut);
+    if (cut > 120) win = win.slice(0, m[0].length + cut);
     return { text: win, basis: '100' };
   }
   var m2 = text.match(/per\s*(?:serve|serving)/);
@@ -405,6 +438,8 @@ function readNutrition(text){
   var winNoSat = win.replace(/saturat\w*[^0-9]{0,14}[0-9]+(?:[.,][0-9]+)?/ig, ' ');
   out.fat = grabG(winNoSat, 'fat');
 
+  out.sodium = grabMg(win, 'sodium');
+  out.iodine = grabMg(win, '[il1]odine');
   out.calcium = grabMg(win, 'calcium');
   out.potassium = grabMg(win, 'potassium');
   out.vitC = grabMg(win, 'vitamin\\s*c');
@@ -505,6 +540,46 @@ var ALT = {
     { t: { en: 'Roasted chana', hi: 'Roasted chana' }, q: 'roasted chana', tags: ['salt', 'fat'] }
   ]
 };
+
+var STAPLES = [
+  { id: 'spice', re: /(masala|spice mix|garam masala|chilli powder|haldi|turmeric powder|coriander powder|cumin powder)/ },
+  { id: 'oil', re: /(cooking oil|refined oil|mustard oil|groundnut oil|sunflower oil|ghee|vanaspati)/ },
+  { id: 'sugar', re: /(sugar|jaggery|gud|shakkar)/ },
+  { id: 'flour', re: /(atta|wheat flour|maida|besan|suji|rava|rice flour|millet flour)/ },
+  { id: 'grain', re: /(basmati|sona masoori|toor dal|moong dal|chana dal|rajma|rice)/ }
+];
+
+var SNACKY = /(biscuit|chips|namkeen|snack|cookie|cracker|peanut|papad|mixture|bhujia|noodle|chocolate|muesli|oats|cereal|wafer|rusk)/;
+
+function detectStaple(text){
+  if (SNACKY.test(text)) return null;
+  if (/salt/.test(text) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
+  for (var i = 0; i < STAPLES.length; i++){
+    var m = text.match(new RegExp(STAPLES[i].re.source, 'g'));
+    if (m && m.length >= 2) return STAPLES[i].id;
+  }
+  return null;
+}
+
+var STAPLE_ALT = {
+  salt: [{ t: { en: 'Low sodium salt', hi: 'Low sodium salt' }, q: 'low sodium salt' },
+         { t: { en: 'Iodised salt', hi: 'Iodised salt' }, q: 'iodised salt' }],
+  spice: [{ t: { en: 'Masala with no added colour', hi: 'Masala (no added colour)' }, q: 'masala no added colour' },
+          { t: { en: 'Turmeric powder', hi: 'Turmeric powder' }, q: 'organic turmeric powder' }],
+  oil: [{ t: { en: 'Cold pressed groundnut oil', hi: 'Cold pressed groundnut oil' }, q: 'cold pressed groundnut oil' },
+        { t: { en: 'Mustard oil', hi: 'Mustard oil' }, q: 'mustard oil cold pressed' }],
+  sugar: [{ t: { en: 'Jaggery powder', hi: 'Jaggery powder' }, q: 'jaggery powder' },
+          { t: { en: 'Millet flour for baking', hi: 'Millet flour' }, q: 'millet flour' }],
+  flour: [{ t: { en: 'Whole wheat atta', hi: 'Whole wheat atta' }, q: 'whole wheat atta' },
+          { t: { en: 'Millet flour', hi: 'Millet flour' }, q: 'millet flour' }],
+  grain: [{ t: { en: 'Whole wheat atta', hi: 'Whole wheat atta' }, q: 'whole wheat atta' },
+          { t: { en: 'Roasted chana', hi: 'Roasted chana' }, q: 'roasted chana' }]
+};
+
+function stapleAlts(kind){
+  var list = STAPLE_ALT[kind] || STAPLE_ALT.flour;
+  return list.slice(0, 2).map(function(a){ return { t: a.t, url: amzLink(a.q) }; });
+}
 
 function detectCategory(text){
   var head = text.slice(0, 180);
@@ -615,6 +690,32 @@ function analyzeLabel(rawText){
     if (items.length >= 14) add(1, 'rLongList', { n: items.length });
   }
 
+  var staple = (text.length >= 25) ? detectStaple(text) : null;
+  if (staple){
+    var sr = [];
+    if (staple === 'salt'){
+      if (nut.sodium !== null) sr.push({ k: 'stSaltNum', p: { n: Math.round(nut.sodium) } });
+      if (nut.salt !== null) sr.push({ k: 'stSaltG', p: { n: fmt(nut.salt) } });
+      if (nut.iodine !== null) sr.push({ k: 'stIodine', p: { n: fmt(nut.iodine) } });
+      var claim = text.match(/(\d{1,2})\s*%\s*(?:less|kam)\s*(?:sodium|salt)/);
+      if (claim) sr.push({ k: 'stClaim', p: { n: claim[1] } });
+    } else {
+      if (nut.sugar !== null) sr.push({ k: 'fSugar', p: { n: fmt(nut.sugar) } });
+      if (nut.fat !== null) sr.push({ k: 'fFat', p: { n: fmt(nut.fat) } });
+      if (nut.protein !== null) sr.push({ k: 'rProtein', p: { n: fmt(nut.protein) } });
+    }
+    if (!ingInfo.palmOil && !ingInfo.maida && !ingInfo.syrup && ingInfo.additives === 0 && sr.length < 4) sr.push({ k: 'stPlain', p: {} });
+    if (sr.length < 2) sr.push({ k: 'stSub', p: {} });
+    return {
+      ok: true, staple: staple, level: 'staple',
+      wordKey: 'st' + staple.charAt(0).toUpperCase() + staple.slice(1),
+      subKey: 'stSub', reasons: sr.slice(0, 4),
+      facts: factsOf(nut), missing: missingOf(nut),
+      basisKey: nut.basis === '100' ? 'b100' : (nut.basis === 'serve' ? 'bServe' : 'bNone'),
+      alts: stapleAlts(staple), score: 0, nut: nut, ing: ingInfo, text: text, problems: []
+    };
+  }
+
   var problems = [];
   if ((nut.sugar !== null && nut.sugar >= 10) || ingInfo.syrup) problems.push('sugar');
   if (nut.salt !== null && nut.salt >= 0.75) problems.push('salt');
@@ -666,6 +767,8 @@ function factsOf(n){
   if (n.satFat !== null) f.push({ k: 'fSatShort', v: fmt(n.satFat) + ' g' });
   if (n.protein !== null) f.push({ k: 'nProtein', v: fmt(n.protein) + ' g' });
   if (n.fibre !== null) f.push({ k: 'nFibre', v: fmt(n.fibre) + ' g' });
+  if (n.sodium !== null) f.push({ k: 'nSodium', v: Math.round(n.sodium) + ' mg' });
+  if (n.iodine !== null) f.push({ k: 'nIodine', v: fmt(n.iodine) + ' mg' });
   if (n.calcium !== null) f.push({ k: 'nCalcium', v: Math.round(n.calcium) + ' mg' });
   if (n.potassium !== null) f.push({ k: 'nPotassium', v: Math.round(n.potassium) + ' mg' });
   if (n.vitC !== null) f.push({ k: 'nVitC', v: fmt(n.vitC) + ' mg' });
@@ -741,6 +844,9 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     setText('btnCompare', 'btnCompare');
     setText('btnCmpBack', 'btnBack');
     setText('btnCmpAgain', 'btnCmpAgain');
+    setText('btnBc', 'btnBc');
+    document.getElementById('bcInput').setAttribute('placeholder', t('bcPlaceholder'));
+    document.getElementById('tFooter').textContent = t('footer') + '  ·  ' + BUILD;
     document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
     document.getElementById('langHi').className = LANG === 'hi' ? 'on' : '';
   }
@@ -780,6 +886,11 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
   document.getElementById('btnAgain').onclick = reset;
   document.getElementById('btnRetry').onclick = reset;
   document.getElementById('btnCmpMode').onclick = function(){ resetCompare(); show(cmpPick); };
+  document.getElementById('btnBc').onclick = function(){
+    var v = (document.getElementById('bcInput').value || '').replace(/\D/g, '');
+    if (v.length < 8 || v.length > 13){ fail(t('bcBad'), 'bc-len'); return; }
+    runBarcode(v);
+  };
   document.getElementById('btnCmpBack').onclick = function(){ show(pick); };
   document.getElementById('btnCmpAgain').onclick = function(){ resetCompare(); show(cmpPick); };
   document.getElementById('btnACam').onclick = function(){ fileACam.click(); };
@@ -813,21 +924,26 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     show(pick);
   }
 
-  function attempt(file){
+  function prepImage(file, opts){
+    opts = opts || {};
+    var maxPx = opts.max || 2000;
+    var filter = opts.filter || 'grayscale(1) contrast(1.35) brightness(1.06)';
+    var crop = opts.crop || null;
     return new Promise(function(resolve, reject){
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function(){
         try{
-          var max = 1900;
-          var scale = Math.min(1, max / Math.max(img.width, img.height));
-          var w = Math.max(1, Math.round(img.width * scale));
-          var h = Math.max(1, Math.round(img.height * scale));
+          var sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (crop === 'bottom'){ sy = Math.round(img.height * 0.45); sh = img.height - sy; }
+          var scale = maxPx / Math.max(sw, sh);
+          var w = Math.max(1, Math.round(sw * scale));
+          var h = Math.max(1, Math.round(sh * scale));
           var c = document.createElement('canvas');
           c.width = w; c.height = h;
           var ctx = c.getContext('2d');
-          ctx.filter = 'grayscale(1) contrast(1.35) brightness(1.06)';
-          ctx.drawImage(img, 0, 0, w, h);
+          ctx.filter = filter;
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
           URL.revokeObjectURL(url);
           resolve(c.toDataURL('image/jpeg', 0.92));
         } catch(e){ reject(e); }
@@ -837,19 +953,14 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     });
   }
 
-  function shrink(file){
-    return attempt(file).catch(function(){
-      return new Promise(function(res){ setTimeout(res, 600); }).then(function(){ return attempt(file); });
-    });
-  }
+  function shrink(file){ return prepImage(file, {}); }
 
-  async function ocrImage(file, base, span){
-    var dataUrl = await shrink(file);
+  async function ocrText(dataUrl){
     var worker = null;
     try {
       worker = await Tesseract.createWorker('eng', 1, {
         logger: function(m){
-          if (m && m.status === 'recognizing text') progress(base + (m.progress || 0) * span, statusText.textContent);
+          if (m && m.status === 'recognizing text') progress(0.1 + (m.progress || 0) * 0.55, t('stReading'));
         }
       });
       var res = await worker.recognize(dataUrl);
@@ -859,17 +970,110 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     }
   }
 
+  function scoreText(txt){
+    var n = readNutrition(norm(txt));
+    var sc = 0;
+    ['sugar','salt','fat','satFat','protein','fibre','sodium'].forEach(function(k){ if (n[k] !== null) sc += 2; });
+    if (ingredientBlock(norm(txt)).length > 20) sc += 2;
+    if (txt.length > 200) sc += 1;
+    return sc;
+  }
+
+  async function bestOcr(file){
+    var best = { text: '', score: -1 };
+    async function tryIt(opts){
+      var dataUrl;
+      try { dataUrl = await prepImage(file, opts); } catch(e){ return; }
+      var txt = await ocrText(dataUrl);
+      var sc = scoreText(txt);
+      if (sc > best.score) best = { text: txt, score: sc };
+    }
+    await tryIt({ max: 2000 });
+    if (best.score < 6) await tryIt({ max: 2800, filter: 'grayscale(1) contrast(1.8) brightness(1.08)' });
+    if (best.score < 6) await tryIt({ max: 2800, crop: 'bottom', filter: 'grayscale(1) contrast(1.5)' });
+    return best;
+  }
+
+  async function readBarcode(file){
+    try {
+      if (typeof ZXing === 'undefined') return null;
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      await new Promise(function(res, rej){ img.onload = res; img.onerror = rej; img.src = url; });
+      var reader = new ZXing.BrowserMultiFormatReader();
+      var result = await reader.decodeFromImageElement(img);
+      URL.revokeObjectURL(url);
+      var txt = (result && result.text) || '';
+      return /^[0-9]{8,13}$/.test(txt) ? txt : null;
+    } catch(e){ return null; }
+  }
+
+  function offToText(p){
+    var n = p.nutriments || {};
+    var lines = [];
+    function g(label, key, unit){
+      var v = n[key];
+      if (v === undefined || v === null || v === '') return;
+      var num = Number(v);
+      if (!isFinite(num)) return;
+      lines.push(label + ' ' + (unit === 'mg' ? Math.round(num * 1000) : num) + (unit === 'mg' ? ' mg' : ' g'));
+    }
+    g('Sugars', 'sugars_100g');
+    g('Salt', 'salt_100g');
+    g('Total Fat', 'fat_100g');
+    g('Saturated Fat', 'saturated-fat_100g');
+    g('Protein', 'proteins_100g');
+    g('Fibre', 'fiber_100g');
+    if (n.salt_100g === undefined || n.salt_100g === null) g('Sodium', 'sodium_100g', 'mg');
+    g('Calcium', 'calcium_100g', 'mg');
+    g('Potassium', 'potassium_100g', 'mg');
+    g('Vitamin C', 'vitamin-c_100g', 'mg');
+    var ing = p.ingredients_text || '';
+    return (ing ? 'Ingredients: ' + ing + '. ' : '') + 'Per 100 g: ' + lines.join(', ') + '.';
+  }
+
+  async function offLookup(code){
+    var url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) +
+      '.json?fields=product_name,brands,nutriments,ingredients_text,quantity';
+    var r = await fetch(url);
+    var j = await r.json();
+    if (!j || j.status === 0 || !j.product) return null;
+    return j.product;
+  }
+
+  async function runBarcode(code){
+    show(working);
+    progress(0.4, t('bcChecking'));
+    try {
+      var p = await offLookup(code);
+      if (!p){ fail(t('bcNotFound', { code: code }), 'off-none'); return; }
+      var txt = offToText(p);
+      var a = analyzeLabel(txt);
+      if (!a.ok){ fail(t('bcNotFound', { code: code }), 'off-thin'); return; }
+      a.source = t('bcSource', { code: code }) + (p.product_name ? '  ' + p.product_name : '');
+      lastView = { type: 'single', a: a, raw: txt };
+      paintSingle(a, txt);
+    } catch(e){
+      fail(t('errProcess'), e && (e.stack || e.message || e));
+    }
+  }
+
   async function runImage(file){
     show(working);
     try { previewImg.src = URL.createObjectURL(file); } catch(e){}
     progress(0.08, t('stReading'));
     try {
-      var txt = await ocrImage(file, 0.1, 0.8);
+      var got = await bestOcr(file);
       progress(0.95, t('stWorking'));
-      var a = analyzeLabel(txt);
-      if (!a.ok){ fail(t('errRead'), 'short-text:' + txt.length); return; }
-      lastView = { type: 'single', a: a, raw: txt };
-      paintSingle(a, txt);
+      var a = analyzeLabel(got.text);
+      if (a.ok){
+        lastView = { type: 'single', a: a, raw: got.text };
+        paintSingle(a, got.text);
+        return;
+      }
+      var code = await readBarcode(file);
+      if (code){ await runBarcode(code); return; }
+      fail(t('errRead'), 'short-text:' + got.text.length);
     } catch(e){
       fail(t('errProcess'), e && (e.stack || e.message || e));
     }
@@ -879,9 +1083,9 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     show(working);
     progress(0.05, t('stA'));
     try {
-      var ta = await ocrImage(shotA, 0.05, 0.42);
+      var ta = (await bestOcr(shotA)).text;
       progress(0.5, t('stB'));
-      var tb = await ocrImage(shotB, 0.5, 0.42);
+      var tb = (await bestOcr(shotB)).text;
       progress(0.95, t('stCmp'));
       var A = analyzeLabel(ta), B = analyzeLabel(tb);
       if (!A.ok || !B.ok){
@@ -937,6 +1141,8 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     document.getElementById('missing').textContent =
       (a.missing && a.missing.length) ? t('missingLine', { list: a.missing.map(function(k){ return t(k); }).join(', ') }) : '';
     document.getElementById('basis').textContent = t(a.basisKey);
+    var srcEl = document.getElementById('source');
+    if (a.source){ srcEl.textContent = a.source; srcEl.hidden = false; } else { srcEl.hidden = true; srcEl.textContent = ''; }
     fillAlts(document.getElementById('alts'), a.alts);
     document.getElementById('rawText').textContent = (raw || '').slice(0, 3000);
     show(result);

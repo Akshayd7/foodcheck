@@ -106,6 +106,9 @@
   table.cmpTable td.v{font-weight:600;width:30%}
   table.cmpTable td.win{background:#ecfdf3}
   table.cmpTable td.none{color:#a6b0bf;font-weight:400}
+  .crow{display:flex; align-items:center; gap:10px; margin:0 0 14px}
+  .crow label{font-size:14px; color:var(--muted)}
+  .crow select{flex:1; min-height:48px; border:1.5px solid var(--line); border-radius:12px; background:#fff; font:inherit; font-size:16px; padding:0 10px}
   .bcrow{display:flex; gap:8px; margin:0 0 14px}
   .bcinput{flex:1; min-height:56px; border:1.5px solid var(--line); border-radius:14px; padding:0 14px; font:inherit; font-size:16px; background:#fff}
   .bcbtn{min-height:56px; padding:0 16px; border-radius:14px; border:1.5px solid var(--ink); background:var(--ink); color:#fff; font:inherit; font-size:16px; font-weight:600}
@@ -129,6 +132,14 @@
   </div>
 
   <section id="pick">
+    <div class="crow">
+      <label id="tCountry" for="countrySel"></label>
+      <select id="countrySel">
+        <option value="in">India</option>
+        <option value="us">United States</option>
+        <option value="uk">United Kingdom</option>
+      </select>
+    </div>
     <button id="btnCam" class="big primary" type="button"></button>
     <button id="btnGal" class="big" type="button"></button>
     <button id="btnCmpMode" class="big" type="button"></button>
@@ -226,7 +237,11 @@
    (looks like "something-21"). This is the only line to change.
    ================================================================== */
 var AMAZON_TAG = 'akshyd23-21';
-var BUILD = 'b2026-12-12-1020';
+var BUILD = 'b2026-12-12-1107';
+
+var COUNTRY = 'in';
+var COUNTRY_AMZ = { in: 'https://www.amazon.in', us: 'https://www.amazon.com', uk: 'https://www.amazon.co.uk' };
+var COUNTRY_NAME = { in: 'India', us: 'United States', uk: 'United Kingdom' };
 
 /* ---------------- language ---------------- */
 var LANG = 'en';
@@ -345,6 +360,8 @@ var T = {
   noteMissing: { en: 'One label has no nutrition table, so those rows show "not on label" and were left out of the comparison.', hi: 'Ek label par nutrition table nahi mila, wahan "nahi mila" likha hai. Wo row compare me nahi li gayi.' },
   noteOnly: { en: 'Only what the two labels print was compared.', hi: 'Sirf label par jo likha hai wahi compare hua hai.' },
   altsFor: { en: 'Better options for {x}', hi: '{x} ke behtar options' },
+  country: { en: 'Country', hi: 'Desh' },
+  altsNone: { en: 'No checked alternatives for {c} yet, so no links are shown. Same kind of food only.', hi: '{c} ke liye alternatives check nahi hue, isliye link nahi de rahe. Sirf usi tarah ka khana.' },
   bcPlaceholder: { en: 'Barcode number', hi: 'Barcode number' },
   btnBc: { en: 'Check barcode', hi: 'Barcode check karo' },
   bcChecking: { en: 'Looking up the barcode...', hi: 'Barcode dekh raha hu...' },
@@ -622,10 +639,13 @@ function detectCategory(text){
 }
 
 function amzLink(q){
-  var url = 'https://www.amazon.in/s?k=' + encodeURIComponent(q).replace(/%20/g, '+');
-  if (AMAZON_TAG) url += '&tag=' + encodeURIComponent(AMAZON_TAG);
+  var base = COUNTRY_AMZ[COUNTRY] || COUNTRY_AMZ.in;
+  var url = base + '/s?k=' + encodeURIComponent(q).replace(/%20/g, '+');
+  if (AMAZON_TAG && COUNTRY === 'in') url += '&tag=' + encodeURIComponent(AMAZON_TAG);
   return url;
 }
+
+function altsSupported(){ return COUNTRY === 'in'; }
 
 function alternativesFor(text, problems){
   var cat = detectCategory(text);
@@ -734,7 +754,7 @@ function analyzeLabel(rawText){
       ok: true, staple: staple, level: 'staple',
       wordKey: 'st' + staple.charAt(0).toUpperCase() + staple.slice(1),
       subKey: 'stSub', reasons: sr.slice(0, 4),
-      facts: factsOf(nut), missing: missingOf(nut, text), unit: nut.unit || 'g',
+      facts: factsOf(nut), missing: missingOf(nut, text.replace(ingredientBlock(text), ' ')), unit: nut.unit || 'g',
       basisKey: nut.basis === '100' ? 'b100' : (nut.basis === 'serve' ? 'bServe' : 'bNone'),
       alts: stapleAlts(staple), score: 0, nut: nut, ing: ingInfo, text: text, problems: []
     };
@@ -748,6 +768,7 @@ function analyzeLabel(rawText){
   if (ingInfo.maida) problems.push('maida');
   if (ingInfo.additives >= 2) problems.push('additives');
 
+  if (detectCategory(text) === 'drink') nut.unit = 'ml';
   var score = flags.reduce(function(a, f){ return a + f.w; }, 0);
   var enough = text.length >= 60 && (nut.sugar !== null || nut.salt !== null || nut.fat !== null || hasIng);
   if (!enough) return { ok: false };
@@ -776,7 +797,7 @@ function analyzeLabel(rawText){
   return {
     ok: true, level: level, wordKey: wordKey, subKey: subKey,
     reasons: out,
-    facts: factsOf(nut), missing: missingOf(nut, text), unit: nut.unit || 'g',
+    facts: factsOf(nut), missing: missingOf(nut, text.replace(ingredientBlock(text), ' ')), unit: nut.unit || 'g',
     basisKey: nut.basis === '100' ? 'b100' : (nut.basis === 'serve' ? 'bServe' : 'bNone'),
     alts: alternativesFor(text, problems),
     score: score, nut: nut, ing: ingInfo, text: text, problems: problems
@@ -803,8 +824,8 @@ var NUT_KEYS = [['sugar','nSugar'],['salt','nSalt'],['satFat','nSatFat'],['prote
   ['calcium','nCalcium'],['potassium','nPotassium'],['vitC','nVitC'],['vitA','nVitA'],['vitD','nVitD']];
 
 var NUT_WORDS = {
-  nSugar: /sugar\s*[^a-z]{0,12}\d/, nSalt: /salt\s*[^a-z]{0,12}\d/, nSatFat: /saturat/, nProtein: /protein\s*[^a-z]{0,12}\d/,
-  nFibre: /fib(?:re|er)\s*[^a-z]{0,12}\d/, nCalcium: /calcium\s*[^a-z]{0,12}\d/,
+  nSugar: /sugar/, nSalt: /salt/, nSatFat: /saturat/, nProtein: /protein/,
+  nFibre: /fib(?:re|er)/, nCalcium: /calcium/,
   nPotassium: /potassium(?!\s*(?:[il1]odate|[il1]odide|sorbate|benzoate|chloride|metabisulphite))/,
   nVitC: /vitamin\s*c/, nVitA: /vitamin\s*a/, nVitD: /vitamin\s*d/
 };
@@ -882,6 +903,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     setText('btnCmpBack', 'btnBack');
     setText('btnCmpAgain', 'btnCmpAgain');
     setText('btnBc', 'btnBc');
+    setText('tCountry', 'country');
     document.getElementById('bcInput').setAttribute('placeholder', t('bcPlaceholder'));
     document.getElementById('tFooter').textContent = t('footer') + '  ·  ' + BUILD;
     document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
@@ -894,6 +916,22 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     if (lastView && lastView.type === 'single') paintSingle(lastView.a, lastView.raw);
     if (lastView && lastView.type === 'compare') paintCompare(lastView.A, lastView.B);
   }
+  try {
+    var saved = localStorage.getItem('lc_country');
+    if (saved && COUNTRY_AMZ[saved]) COUNTRY = saved;
+  } catch(e){}
+  document.getElementById('countrySel').value = COUNTRY;
+  document.getElementById('countrySel').onchange = function(){
+    COUNTRY = this.value;
+    try { localStorage.setItem('lc_country', COUNTRY); } catch(e){}
+    if (lastView && lastView.type === 'single') paintSingle(lastView.a, lastView.raw);
+    if (lastView && lastView.type === 'compare') paintCompare(lastView.A, lastView.B);
+  };
+
+  function currentAlts(a){
+    return a.staple ? stapleAlts(a.staple) : alternativesFor(a.text, a.problems);
+  }
+
   document.getElementById('langEn').onclick = function(){ setLang('en'); };
   document.getElementById('langHi').onclick = function(){ setLang('hi'); };
 
@@ -1154,6 +1192,22 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
 
   function fillAlts(host, list){
     host.innerHTML = '';
+    if (!altsSupported()){
+      var note = document.createElement('p');
+      note.className = 'basis';
+      note.textContent = t('altsNone', { c: COUNTRY_NAME[COUNTRY] || COUNTRY });
+      host.appendChild(note);
+      (list || []).forEach(function(it){
+        var card = document.createElement('div');
+        card.className = 'alt';
+        var tt0 = document.createElement('span');
+        tt0.className = 'altT';
+        tt0.textContent = it.t[LANG] || it.t.en;
+        card.appendChild(tt0);
+        host.appendChild(card);
+      });
+      return;
+    }
     (list || []).forEach(function(it){
       var link = document.createElement('a');
       link.className = 'alt';
@@ -1201,7 +1255,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     document.getElementById('basis').textContent = unitize(t(a.basisKey));
     var srcEl = document.getElementById('source');
     if (a.source){ srcEl.textContent = a.source; srcEl.hidden = false; } else { srcEl.hidden = true; srcEl.textContent = ''; }
-    fillAlts(document.getElementById('alts'), a.alts);
+    fillAlts(document.getElementById('alts'), currentAlts(a));
     document.getElementById('rawText').textContent = (raw || '').slice(0, 3000);
     show(result);
   }
@@ -1288,10 +1342,10 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     var head = document.getElementById('cmpAltHead');
     if (winner){
       head.textContent = t('altsFor', { x: ln });
-      fillAlts(document.getElementById('cmpAlts'), L.alts);
+      fillAlts(document.getElementById('cmpAlts'), currentAlts(L));
     } else {
       head.textContent = t('altsHead');
-      fillAlts(document.getElementById('cmpAlts'), A.alts);
+      fillAlts(document.getElementById('cmpAlts'), currentAlts(A));
     }
     show(cmpResult);
     window.scrollTo(0, 0);

@@ -173,6 +173,7 @@
     <h2>Kyun</h2>
     <ul id="reasons"></ul>
     <div id="facts" class="facts"></div>
+    <p id="missing" class="basis" style="margin-top:-8px"></p>
     <p id="basis" class="basis"></p>
     <h2>Is se behtar options</h2>
     <div id="alts" class="alts"></div>
@@ -260,6 +261,23 @@ function readNutrition(text){
   var winNoSat = win.replace(/saturat\w*[^0-9]{0,14}[0-9]+(?:[.,][0-9]+)?/ig, ' ');
   out.fat = grabG(winNoSat, 'fat');
 
+  function grabMg(win2, labelRe){
+    var re = new RegExp(labelRe + '[^0-9]{0,26}([0-9]+(?:[.,][0-9]+)?)\\s*(mg|mcg|g|iu)?', 'i');
+    var m = win2.match(re);
+    if (!m) return null;
+    var v = num(m[1]);
+    var u = (m[2] || 'mg').toLowerCase();
+    if (!isFinite(v) || v <= 0) return null;
+    if (u === 'g') v = v * 1000;
+    return v > 100000 ? null : v;
+  }
+  out.calcium = grabMg(win, 'calcium');
+  out.potassium = grabMg(win, 'potassium');
+  out.iron = grabMg(win, 'iron');
+  out.vitC = grabMg(win, 'vitamin\\s*c');
+  out.vitA = grabMg(win, 'vitamin\\s*a');
+  out.vitD = grabMg(win, 'vitamin\\s*d');
+
   var salt = grabG(win, 'salt');
   if (salt === null){
     var sodium = grabG(win, 'sodium');
@@ -312,51 +330,66 @@ var CATS = [
   { id: 'sweet',   re: /(chocolate|toffee|candy|mithai|ice cream|dessert)/ }
 ];
 
-/* Every query below was opened on amazon.in and returns real results. */
+/* Every query below was opened on amazon.in and returns real results.
+   tags say which label problem that suggestion answers. */
 var ALT = {
   biscuit: [
-    { t: 'Whole wheat biscuits (maida nahi)', q: 'whole wheat biscuits no maida' },
-    { t: 'Sugar-free biscuits', q: 'sugar free biscuits' }
+    { t: 'Whole wheat biscuits (maida nahi)', q: 'whole wheat biscuits no maida', tags: ['maida', 'palm'] },
+    { t: 'Sugar-free biscuits', q: 'sugar free biscuits', tags: ['sugar'] },
+    { t: 'Biscuits (no palm oil)', q: 'biscuits no palm oil', tags: ['palm'] },
+    { t: 'Biscuits (no preservatives)', q: 'biscuits no preservatives', tags: ['additives'] }
   ],
   snack: [
-    { t: 'Roasted chana', q: 'roasted chana' },
-    { t: 'Baked namkeen (palm oil nahi)', q: 'baked namkeen no palm oil' }
+    { t: 'Roasted chana', q: 'roasted chana', tags: ['salt', 'fat'] },
+    { t: 'Baked namkeen (palm oil nahi)', q: 'baked namkeen no palm oil', tags: ['palm'] },
+    { t: 'Namkeen (low sodium)', q: 'namkeen low sodium', tags: ['salt'] }
   ],
   drink: [
-    { t: 'Coconut water (no added sugar)', q: 'coconut water no added sugar' },
-    { t: 'Unsweetened green tea', q: 'unsweetened green tea' }
+    { t: 'Coconut water (no added sugar)', q: 'coconut water no added sugar', tags: ['sugar'] },
+    { t: 'Unsweetened green tea', q: 'unsweetened green tea', tags: ['sugar'] },
+    { t: '100% juice (no added sugar)', q: '100 percent juice no sugar', tags: ['sugar'] }
   ],
   cereal: [
-    { t: 'Plain oats', q: 'plain oats' },
-    { t: 'Muesli (no added sugar)', q: 'no added sugar muesli' }
+    { t: 'Plain oats', q: 'plain oats', tags: ['sugar', 'additives'] },
+    { t: 'Muesli (no added sugar)', q: 'no added sugar muesli', tags: ['sugar'] }
   ],
   dairy: [
-    { t: 'Plain curd', q: 'plain curd' },
-    { t: 'Low fat paneer', q: 'low fat paneer' }
+    { t: 'Plain curd', q: 'plain curd', tags: ['sugar'] },
+    { t: 'Low fat paneer', q: 'low fat paneer', tags: ['fat'] }
   ],
   noodle: [
-    { t: 'Whole wheat noodles', q: 'whole wheat noodles' },
-    { t: 'Millet noodles', q: 'millet noodles' }
+    { t: 'Whole wheat noodles', q: 'whole wheat noodles', tags: ['maida'] },
+    { t: 'Millet noodles', q: 'millet noodles', tags: ['maida'] }
   ],
   sauce: [
-    { t: 'Ketchup (no added sugar)', q: 'no added sugar ketchup' },
-    { t: 'Tomato puree (no preservatives)', q: 'tomato puree no preservatives' }
+    { t: 'Ketchup (no added sugar)', q: 'no added sugar ketchup', tags: ['sugar'] },
+    { t: 'Tomato puree (no preservatives)', q: 'tomato puree no preservatives', tags: ['additives'] }
   ],
   sweet: [
-    { t: 'Dark chocolate 70%', q: 'dark chocolate 70 cocoa' },
-    { t: 'Date-based sweets (no added sugar)', q: 'dates sweets no added sugar' }
+    { t: 'Dark chocolate 70%', q: 'dark chocolate 70 cocoa', tags: ['sugar'] },
+    { t: 'Date sweets (no added sugar)', q: 'dates sweets no added sugar', tags: ['sugar'] }
   ],
   generic: [
-    { t: 'Snacks (palm oil nahi)', q: 'healthy snacks no palm oil' },
-    { t: 'Roasted chana', q: 'roasted chana' }
+    { t: 'Snacks (palm oil nahi)', q: 'healthy snacks no palm oil', tags: ['palm'] },
+    { t: 'Roasted chana', q: 'roasted chana', tags: ['salt', 'fat'] }
   ]
 };
 
 function detectCategory(text){
+  var head = text.slice(0, 180);
+  var scan = text.replace(/milk\s+(solids|powder)/g, ' ');
+  var best = 'generic', bestScore = 0;
   for (var i = 0; i < CATS.length; i++){
-    if (CATS[i].re.test(text)) return CATS[i].id;
+    var all = scan.match(new RegExp(CATS[i].re.source, 'g'));
+    if (!all) continue;
+    var score = all.length + (CATS[i].re.test(head) ? 3 : 0);
+    if (score > bestScore){ bestScore = score; best = CATS[i].id; }
   }
-  return 'generic';
+  if (bestScore < 2){
+    if (/(refined wheat flour|maida|whole wheat flour|\batta\b)/.test(text) && /(sugar|jaggery|cocoa|milk solids)/.test(text)) return 'biscuit';
+    if (/(besan|sev|bhujia|gram flour|rice flour)/.test(text)) return 'snack';
+  }
+  return best;
 }
 
 function amzLink(q){
@@ -365,10 +398,17 @@ function amzLink(q){
   return url;
 }
 
-function alternativesFor(text){
+function alternativesFor(text, problems){
   var cat = detectCategory(text);
   var list = ALT[cat] || ALT.generic;
-  return list.map(function(a){ return { t: a.t, url: amzLink(a.q) }; });
+  var picked = [];
+  (problems || []).forEach(function(p){
+    list.forEach(function(a){
+      if (picked.length < 2 && picked.indexOf(a) < 0 && a.tags && a.tags.indexOf(p) >= 0) picked.push(a);
+    });
+  });
+  list.forEach(function(a){ if (picked.length < 2 && picked.indexOf(a) < 0) picked.push(a); });
+  return picked.slice(0, 2).map(function(a){ return { t: a.t, url: amzLink(a.q) }; });
 }
 
 function analyzeLabel(rawText){
@@ -447,6 +487,14 @@ function analyzeLabel(rawText){
     if (items.length >= 14) add(1, 'Bahut lambi ingredient list (' + items.length + ' cheezein)');
   }
 
+  var problems = [];
+  if ((nut.sugar !== null && nut.sugar >= 10) || ingInfo.syrup) problems.push('sugar');
+  if (nut.salt !== null && nut.salt >= 0.75) problems.push('salt');
+  if (nut.satFat !== null && nut.satFat >= 5) problems.push('fat');
+  if (ingInfo.palmOil) problems.push('palm');
+  if (ingInfo.maida) problems.push('maida');
+  if (ingInfo.additives >= 2) problems.push('additives');
+
   /* --- decide --- */
   var score = flags.reduce(function(a, f){ return a + f.w; }, 0);
   var enough = text.length >= 60 && (nut.sugar !== null || nut.salt !== null || nut.fat !== null || hasIng);
@@ -483,8 +531,9 @@ function analyzeLabel(rawText){
   return {
     ok: true, level: level, word: word, sub: sub, reasons: out,
     facts: factsOf(nut), basisNote: basisNote,
-    alts: alternativesFor(text),
-    score: score, nut: nut, ing: ingInfo, text: text
+    alts: alternativesFor(text, problems),
+    score: score, nut: nut, ing: ingInfo, text: text,
+    missing: missingOf(nut), problems: problems
   };
 }
 
@@ -501,7 +550,20 @@ function factsOf(n){
   if (n.satFat !== null) f.push('Sat fat ' + fmt(n.satFat) + ' g');
   if (n.protein !== null) f.push('Protein ' + fmt(n.protein) + ' g');
   if (n.fibre !== null) f.push('Fibre ' + fmt(n.fibre) + ' g');
+  if (n.calcium !== null) f.push('Calcium ' + Math.round(n.calcium) + ' mg');
+  if (n.potassium !== null) f.push('Potassium ' + Math.round(n.potassium) + ' mg');
+  if (n.iron !== null) f.push('Iron ' + fmt(n.iron) + ' mg');
+  if (n.vitC !== null) f.push('Vit C ' + fmt(n.vitC) + ' mg');
   return f;
+}
+
+var NUT_LABELS = [['sugar','Sugar'],['salt','Salt'],['satFat','Saturated fat'],['protein','Protein'],
+  ['fibre','Fibre'],['calcium','Calcium'],['potassium','Potassium'],['vitC','Vitamin C'],['vitA','Vitamin A'],['vitD','Vitamin D']];
+
+function missingOf(n){
+  var m = [];
+  NUT_LABELS.forEach(function(p){ if (n[p[0]] === null) m.push(p[1]); });
+  return m;
 }
 /* ==== ANALYSIS-END ==== */
 
@@ -684,6 +746,8 @@ function factsOf(n){
       facts.appendChild(s);
     });
     fillAlts(document.getElementById('alts'), a.alts);
+    var missEl = document.getElementById('missing');
+    missEl.textContent = (a.missing && a.missing.length) ? ('Label pe nahi likha: ' + a.missing.join(', ')) : '';
     document.getElementById('basis').textContent = a.basisNote;
     document.getElementById('rawText').textContent = (rawText || '').slice(0, 3000);
     show(result);
@@ -759,7 +823,7 @@ function factsOf(n){
     var rows = document.getElementById('cmpRows');
     rows.innerHTML = '';
     [['sugar', 'Sugar'], ['salt', 'Salt'], ['satFat', 'Saturated fat'], ['fat', 'Fat'],
-     ['protein', 'Protein'], ['fibre', 'Fibre']].forEach(function(pair){
+     ['protein', 'Protein'], ['fibre', 'Fibre'], ['calcium', 'Calcium'], ['potassium', 'Potassium'], ['iron', 'Iron']].forEach(function(pair){
       var k = pair[0], label = pair[1] + ' / 100 g';
       var a = A.nut[k], b = B.nut[k];
       var win = null;
@@ -767,7 +831,10 @@ function factsOf(n){
         var lowerBetter = (k === 'sugar' || k === 'salt' || k === 'satFat' || k === 'fat');
         win = (lowerBetter ? (a < b) : (a > b)) ? 'a' : 'b';
       }
-      row(label, a === null ? null : fmt(a) + ' g', b === null ? null : fmt(b) + ' g', win);
+      var unit = (k === 'calcium' || k === 'potassium' || k === 'iron') ? ' mg' : ' g';
+      var fa = a === null ? null : (unit === ' mg' ? String(Math.round(a)) + unit : fmt(a) + unit);
+      var fb = b === null ? null : (unit === ' mg' ? String(Math.round(b)) + unit : fmt(b) + unit);
+      row(label.replace(' / 100 g', unit === ' mg' ? ' (mg)' : ' / 100 g'), fa, fb, win);
     });
     var cwin = null;
     if (A.ing.additives !== B.ing.additives) cwin = A.ing.additives < B.ing.additives ? 'a' : 'b';

@@ -237,7 +237,7 @@
    (looks like "something-21"). This is the only line to change.
    ================================================================== */
 var AMAZON_TAG = 'akshyd23-21';
-var BUILD = 'b2026-12-12-1107';
+var BUILD = 'b2026-12-12-1122';
 
 var COUNTRY = 'in';
 var COUNTRY_AMZ = { in: 'https://www.amazon.in', us: 'https://www.amazon.com', uk: 'https://www.amazon.co.uk' };
@@ -592,9 +592,8 @@ var SNACKY = /(biscuit|chips|namkeen|snack|cookie|cracker|peanut|papad|mixture|b
 
 function detectStaple(text){
   if (SNACKY.test(text)) return null;
-  var head = text.slice(0, 110);
-  var saltCount = (text.match(/salt/g) || []).length;
-  if ((/salt/.test(head) || saltCount >= 2) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
+  var head = text.replace(ingredientBlock(text), ' ').slice(0, 140);
+  if (/salt/.test(head) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
   for (var i = 0; i < STAPLES.length; i++){
     if (new RegExp(STAPLES[i].re.source).test(head)) return STAPLES[i].id;
   }
@@ -1120,7 +1119,8 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     g('Potassium', 'potassium_100g', 'mg');
     g('Vitamin C', 'vitamin-c_100g', 'mg');
     var ing = p.ingredients_text || '';
-    return (ing ? 'Ingredients: ' + ing + '. ' : '') + 'Per 100 g: ' + lines.join(', ') + '.';
+    var nm = ((p.product_name || '') + ' ' + (p.brands || '')).replace(/\s+/g, ' ').trim();
+    return (nm ? nm + '. ' : '') + (ing ? 'Ingredients: ' + ing + '. ' : '') + 'Per 100 g: ' + lines.join(', ') + '.';
   }
 
   async function offLookup(code){

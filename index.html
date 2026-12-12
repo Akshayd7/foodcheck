@@ -147,6 +147,7 @@ function norm(t){
   return (t || '')
     .replace(/[|¦]/g, ' ')
     .replace(/[•·]/g, ' ')
+    .replace(/\b0([0-9])([0-9])?(?=\s*(?:g|gm|mg|kg|kcal|ml))/g, function(m, a, b){ return b ? '0.' + a + b : '0.' + a; })
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();

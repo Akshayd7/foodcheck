@@ -320,7 +320,7 @@ var T = {
   nVitD: { en: 'Vitamin D', hi: 'Vitamin D' },
   nSodium: { en: 'Sodium', hi: 'Sodium' },
   nIodine: { en: 'Iodine', hi: 'Iodine' },
-  missingLine: { en: 'Not on the label: {list}', hi: 'Label pe nahi likha: {list}' },
+  missingLine: { en: 'Not read from the label: {list}', hi: 'Label se nahi padha: {list}' },
 
   cmpBetter: { en: '{x} is better', hi: '{x} behtar hai' },
   cmpLessBad: { en: '{x} is less bad', hi: '{x} kam kharab hai' },
@@ -564,7 +564,8 @@ var SNACKY = /(biscuit|chips|namkeen|snack|cookie|cracker|peanut|papad|mixture|b
 function detectStaple(text){
   if (SNACKY.test(text)) return null;
   var head = text.slice(0, 110);
-  if (/salt/.test(head) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
+  var saltCount = (text.match(/salt/g) || []).length;
+  if ((/salt/.test(head) || saltCount >= 2) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
   for (var i = 0; i < STAPLES.length; i++){
     if (new RegExp(STAPLES[i].re.source).test(head)) return STAPLES[i].id;
   }

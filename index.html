@@ -970,7 +970,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
 
   function shrink(file){ return prepImage(file, {}); }
 
-  async function ocrText(dataUrl){
+  async function ocrText(dataUrl, psm){
     var worker = null;
     try {
       worker = await Tesseract.createWorker('eng', 1, {
@@ -978,6 +978,9 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
           if (m && m.status === 'recognizing text') progress(0.1 + (m.progress || 0) * 0.55, t('stReading'));
         }
       });
+      if (psm && worker.setParameters){
+        try { await worker.setParameters({ tessedit_pageseg_mode: String(psm) }); } catch(e){}
+      }
       var res = await worker.recognize(dataUrl);
       return (res && res.data && res.data.text) || '';
     } finally {
@@ -999,7 +1002,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     async function tryIt(opts){
       var dataUrl;
       try { dataUrl = await prepImage(file, opts); } catch(e){ return; }
-      var txt = await ocrText(dataUrl);
+      var txt = await ocrText(dataUrl, opts.psm);
       var sc = scoreText(txt);
       if (sc > best.score) best = { text: txt, score: sc };
     }
@@ -1007,6 +1010,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     if (best.score < 6) await tryIt({ max: 2800, filter: 'grayscale(1) contrast(1.8) brightness(1.08)' });
     if (best.score < 6) await tryIt({ max: 2800, crop: 'bottom', filter: 'grayscale(1) contrast(1.5)' });
     if (best.score < 6) await tryIt({ max: 3000, crop: 'bottomleft', filter: 'grayscale(1) contrast(1.7) brightness(1.05)' });
+    if (best.score < 6) await tryIt({ max: 3400, crop: 'bottomleft', filter: 'grayscale(1) contrast(2)', psm: 6 });
     return best;
   }
 

@@ -320,7 +320,9 @@ var T = {
   nVitD: { en: 'Vitamin D', hi: 'Vitamin D' },
   nSodium: { en: 'Sodium', hi: 'Sodium' },
   nIodine: { en: 'Iodine', hi: 'Iodine' },
-  missingLine: { en: 'Not read from the label: {list}', hi: 'Label se nahi padha: {list}' },
+  missingLine: { en: 'Not printed on this label: {list}', hi: 'Label par likha hi nahi: {list}' },
+  unreadableLine: { en: 'Printed but could not be read: {list}', hi: 'Likha he par padha nahi gaya: {list}' },
+  cmpUnitNote: { en: 'One label is per 100 ml and the other per 100 g, so those numbers are not directly comparable.', hi: 'Ek label per 100 ml he aur dusra per 100 g, isliye numbers seedha compare nahi hote.' },
 
   cmpBetter: { en: '{x} is better', hi: '{x} behtar hai' },
   cmpLessBad: { en: '{x} is less bad', hi: '{x} kam kharab hai' },
@@ -388,17 +390,18 @@ function norm(txt){
 }
 
 function pickBasis(text){
-  var m = text.match(/per\s*100\s*(?:g|gm|gms|ml|m\s*l)?/);
+  var m = text.match(/per\s*100\s*(g|gm|gms|ml|m\s*l)?/);
   if (m){
+    var unit = /ml|m\s*l/i.test(m[1] || '') ? 'ml' : 'g';
     var win = text.slice(m.index, m.index + 800);
     var rest = win.slice(m[0].length);
     var cut = rest.search(/per\s*(?:serve|serving|pack|piece|30\s*g|1\s*serve|container)/);
     if (cut > 120) win = win.slice(0, m[0].length + cut);
-    return { text: win, basis: '100' };
+    return { text: win, basis: '100', unit: unit };
   }
   var m2 = text.match(/per\s*(?:serve|serving)/);
-  if (m2) return { text: text.slice(m2.index, m2.index + 800), basis: 'serve' };
-  return { text: text, basis: 'none' };
+  if (m2) return { text: text.slice(m2.index, m2.index + 800), basis: 'serve', unit: /ml|m\s*l/i.test(text.slice(m2.index, m2.index + 40)) ? 'ml' : 'g' };
+  return { text: text, basis: 'none', unit: 'g' };
 }
 
 function grabG(win, labelRe){
@@ -426,7 +429,7 @@ function grabMg(win, labelRe){
 function readNutrition(text){
   var b = pickBasis(text);
   var win = b.text;
-  var out = { basis: b.basis };
+  var out = { basis: b.basis, unit: b.unit || 'g' };
 
   out.carbs = grabG(win, 'carbohydrat\w*');
   out.sugar = grabG(win, 'sugars?');
@@ -466,9 +469,18 @@ function readNutrition(text){
   out.fat = clean(out.fat, 100);
   out.salt = clean(out.salt, 25);
   out.carbs = clean(out.carbs, 100);
-  if (out.satFat !== null && out.fat !== null && out.satFat > out.fat) out.satFat = null;
-  if (out.sugar !== null && out.carbs !== null && out.sugar > out.carbs) out.sugar = null;
-  if (out.fibre !== null && out.carbs !== null && out.fibre > out.carbs) out.fibre = null;
+  function repair(v, limit){
+    if (v === null || limit === null || v <= limit) return v;
+    var str = String(Math.round(v * 10) / 10);
+    if (str.slice(-1) === '4'){
+      var cand = Math.floor(v / 10);
+      if (cand <= limit) return cand;
+    }
+    return null;
+  }
+  out.satFat = repair(out.satFat, out.fat);
+  out.sugar = repair(out.sugar, out.carbs);
+  out.fibre = repair(out.fibre, out.carbs);
   if (out.salt !== null && out.salt > 10) out.salt = null;
   return out;
 }
@@ -722,7 +734,7 @@ function analyzeLabel(rawText){
       ok: true, staple: staple, level: 'staple',
       wordKey: 'st' + staple.charAt(0).toUpperCase() + staple.slice(1),
       subKey: 'stSub', reasons: sr.slice(0, 4),
-      facts: factsOf(nut), missing: missingOf(nut),
+      facts: factsOf(nut), missing: missingOf(nut, text), unit: nut.unit || 'g',
       basisKey: nut.basis === '100' ? 'b100' : (nut.basis === 'serve' ? 'bServe' : 'bNone'),
       alts: stapleAlts(staple), score: 0, nut: nut, ing: ingInfo, text: text, problems: []
     };
@@ -764,7 +776,7 @@ function analyzeLabel(rawText){
   return {
     ok: true, level: level, wordKey: wordKey, subKey: subKey,
     reasons: out,
-    facts: factsOf(nut), missing: missingOf(nut),
+    facts: factsOf(nut), missing: missingOf(nut, text), unit: nut.unit || 'g',
     basisKey: nut.basis === '100' ? 'b100' : (nut.basis === 'serve' ? 'bServe' : 'bNone'),
     alts: alternativesFor(text, problems),
     score: score, nut: nut, ing: ingInfo, text: text, problems: problems
@@ -790,10 +802,23 @@ function factsOf(n){
 var NUT_KEYS = [['sugar','nSugar'],['salt','nSalt'],['satFat','nSatFat'],['protein','nProtein'],['fibre','nFibre'],
   ['calcium','nCalcium'],['potassium','nPotassium'],['vitC','nVitC'],['vitA','nVitA'],['vitD','nVitD']];
 
-function missingOf(n){
-  var m = [];
-  NUT_KEYS.forEach(function(p){ if (n[p[0]] === null) m.push(p[1]); });
-  return m;
+var NUT_WORDS = {
+  nSugar: /sugar\s*[^a-z]{0,12}\d/, nSalt: /salt\s*[^a-z]{0,12}\d/, nSatFat: /saturat/, nProtein: /protein\s*[^a-z]{0,12}\d/,
+  nFibre: /fib(?:re|er)\s*[^a-z]{0,12}\d/, nCalcium: /calcium\s*[^a-z]{0,12}\d/,
+  nPotassium: /potassium(?!\s*(?:[il1]odate|[il1]odide|sorbate|benzoate|chloride|metabisulphite))/,
+  nVitC: /vitamin\s*c/, nVitA: /vitamin\s*a/, nVitD: /vitamin\s*d/
+};
+
+function missingOf(n, text){
+  var notPrinted = [], unreadable = [];
+  NUT_KEYS.forEach(function(p){
+    if (n[p[0]] !== null) return;
+    var w = NUT_WORDS[p[1]];
+    if (w && text && w.test(text)) unreadable.push(p[1]); else notPrinted.push(p[1]);
+  });
+  if (n.sodium === null && /sodium/.test(text || '')) unreadable.push('nSodium');
+  if (n.iodine === null && /[il1]odine/.test(text || '')) unreadable.push('nIodine');
+  return { notPrinted: notPrinted, unreadable: unreadable };
 }
 /* ==== ANALYSIS-END ==== */
 
@@ -1018,6 +1043,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     if (best.score < 6) await tryIt({ max: 2800, crop: 'bottom', filter: 'grayscale(1) contrast(1.5)' });
     if (best.score < 6) await tryIt({ max: 3000, crop: 'bottomleft', filter: 'grayscale(1) contrast(1.7) brightness(1.05)' });
     if (best.score < 6) await tryIt({ max: 3400, crop: 'bottomleft', filter: 'grayscale(1) contrast(2)', psm: 6 });
+    if (best.score < 10) await tryIt({ max: 3600, crop: 'bottomleft', filter: 'grayscale(1) contrast(2.4) brightness(1.2)', psm: 4 });
     return best;
   }
 
@@ -1151,11 +1177,12 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     card.className = 'verdict ' + a.level;
     document.getElementById('vWord').textContent = t(a.wordKey);
     document.getElementById('vSub').textContent = t(a.subKey);
+    function unitize(str){ return a.unit === 'ml' ? String(str).replace(/per 100 g/g, 'per 100 ml') : str; }
     var ul = document.getElementById('reasons');
     ul.innerHTML = '';
     a.reasons.forEach(function(r){
       var li = document.createElement('li');
-      li.innerHTML = t(r.k, r.p);
+      li.innerHTML = unitize(t(r.k, r.p));
       ul.appendChild(li);
     });
     var facts = document.getElementById('facts');
@@ -1165,9 +1192,13 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
       s.textContent = t(f.k) + ' ' + f.v;
       facts.appendChild(s);
     });
-    document.getElementById('missing').textContent =
-      (a.missing && a.missing.length) ? t('missingLine', { list: a.missing.map(function(k){ return t(k); }).join(', ') }) : '';
-    document.getElementById('basis').textContent = t(a.basisKey);
+    var miss = a.missing || { notPrinted: [], unreadable: [] };
+    var line1 = (miss.notPrinted && miss.notPrinted.length)
+      ? t('missingLine', { list: miss.notPrinted.map(function(k){ return t(k); }).join(', ') }) : '';
+    var line2 = (miss.unreadable && miss.unreadable.length)
+      ? t('unreadableLine', { list: miss.unreadable.map(function(k){ return t(k); }).join(', ') }) : '';
+    document.getElementById('missing').textContent = [line1, line2].filter(Boolean).join('   ');
+    document.getElementById('basis').textContent = unitize(t(a.basisKey));
     var srcEl = document.getElementById('source');
     if (a.source){ srcEl.textContent = a.source; srcEl.hidden = false; } else { srcEl.hidden = true; srcEl.textContent = ''; }
     fillAlts(document.getElementById('alts'), a.alts);
@@ -1233,7 +1264,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
         var lowerBetter = (k === 'sugar' || k === 'salt' || k === 'satFat' || k === 'fat');
         win = (lowerBetter ? (a < b) : (a > b)) ? 'a' : 'b';
       }
-      var label = t(spec[1]) + (unit === 'mg' ? ' (mg)' : ' / 100 g');
+      var label = t(spec[1]) + (unit === 'mg' ? ' (mg)' : (A.unit === 'ml' ? ' / 100 ml' : ' / 100 g'));
       var fa = a === null ? null : (unit === 'mg' ? String(Math.round(a)) : fmt(a));
       var fb = b === null ? null : (unit === 'mg' ? String(Math.round(b)) : fmt(b));
       row(label, fa, fb, win);
@@ -1249,6 +1280,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
         A.ing.syrup === B.ing.syrup ? null : (A.ing.syrup ? 'b' : 'a'));
 
     var notes = [];
+    if (A.unit !== B.unit) notes.push(t('cmpUnitNote'));
     if (A.basisKey === 'bNone' || B.basisKey === 'bNone') notes.push(t('noteMissing'));
     notes.push(t('noteOnly'));
     document.getElementById('cmpNote').textContent = notes.join(' ');

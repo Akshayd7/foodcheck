@@ -19,8 +19,12 @@
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   main{max-width:520px; margin:0 auto; padding:20px 18px 28px}
+  .toprow{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
   header h1{font-size:26px; line-height:1.2; margin:6px 0 6px; letter-spacing:-0.4px}
   header p{margin:0 0 22px; color:var(--muted); font-size:16px}
+  .lang{display:flex; border:1.5px solid var(--line); border-radius:99px; overflow:hidden; background:#fff; flex:0 0 auto}
+  .lang button{border:0; background:transparent; font:inherit; font-size:13px; padding:6px 10px; color:var(--muted); cursor:pointer}
+  .lang button.on{background:var(--ink); color:#fff}
   .big{
     display:block; width:100%; min-height:64px; margin:0 0 14px;
     font-size:19px; font-weight:600; font-family:inherit;
@@ -108,38 +112,67 @@
 </head>
 <body>
 <main>
-  <header>
-    <h1>Label Check</h1>
-    <p>Packet ka label photo lo. Seedha jawab milega.</p>
-  </header>
+  <div class="toprow">
+    <header>
+      <h1 id="tTitle"></h1>
+      <p id="tSub"></p>
+    </header>
+    <div class="lang">
+      <button id="langEn" type="button">EN</button>
+      <button id="langHi" type="button">हिं</button>
+    </div>
+  </div>
 
   <section id="pick">
-    <button id="btnCam" class="big primary" type="button">Photo lo</button>
-    <button id="btnGal" class="big" type="button">Gallery se chuno</button>
-    <button id="btnCmpMode" class="big" type="button">Do packet compare karo</button>
+    <button id="btnCam" class="big primary" type="button"></button>
+    <button id="btnGal" class="big" type="button"></button>
+    <button id="btnCmpMode" class="big" type="button"></button>
     <details class="manual">
-      <summary>Photo se nahi padha? Text likh do</summary>
-      <textarea id="manualText" placeholder="Ingredients aur nutrition ki lines yahan likh do"></textarea>
-      <button id="btnManual" class="big" type="button">Check karo</button>
+      <summary id="tManualSummary"></summary>
+      <textarea id="manualText"></textarea>
+      <button id="btnManual" class="big" type="button"></button>
     </details>
   </section>
 
   <section id="cmpPick" hidden>
-    <p class="hint">Do packet ke label ki photo lo. Dono ka side by side compare hoga.</p>
+    <p class="hint" id="tCmpHint"></p>
     <div class="slot">
-      <div class="slotHead">Packet A</div>
+      <div class="slotHead" id="tSlotA"></div>
       <img id="imgA" class="slotImg" alt="" hidden>
-      <button id="btnACam" class="big primary" type="button">A ki photo lo</button>
-      <button id="btnAGal" class="small" type="button">A gallery se</button>
+      <button id="btnACam" class="big primary" type="button"></button>
+      <button id="btnAGal" class="small" type="button"></button>
     </div>
     <div class="slot">
-      <div class="slotHead">Packet B</div>
+      <div class="slotHead" id="tSlotB"></div>
       <img id="imgB" class="slotImg" alt="" hidden>
-      <button id="btnBCam" class="big primary" type="button">B ki photo lo</button>
-      <button id="btnBGal" class="small" type="button">B gallery se</button>
+      <button id="btnBCam" class="big primary" type="button"></button>
+      <button id="btnBGal" class="small" type="button"></button>
     </div>
-    <button id="btnCompare" class="big primary" type="button" disabled>Compare karo</button>
-    <button id="btnCmpBack" class="big" type="button">Wapas</button>
+    <button id="btnCompare" class="big primary" type="button" disabled></button>
+    <button id="btnCmpBack" class="big" type="button"></button>
+  </section>
+
+  <section id="working" hidden>
+    <div class="preview"><img id="previewImg" alt=""></div>
+    <p id="statusText"></p>
+    <div class="bar"><i id="barFill"></i></div>
+  </section>
+
+  <section id="result" hidden>
+    <div id="verdictCard" class="verdict mid">
+      <div class="vword" id="vWord"></div>
+      <div class="vsub" id="vSub"></div>
+    </div>
+    <h2 id="tWhy"></h2>
+    <ul id="reasons"></ul>
+    <div id="facts" class="facts"></div>
+    <p id="missing" class="basis" style="margin-top:-8px"></p>
+    <p id="basis" class="basis"></p>
+    <h2 id="tAlts"></h2>
+    <div id="alts" class="alts"></div>
+    <p class="aff" id="tAff1"></p>
+    <details class="raw"><summary id="tRawSummary"></summary><pre id="rawText"></pre></details>
+    <button id="btnAgain" class="big" type="button"></button>
   </section>
 
   <section id="cmpResult" hidden>
@@ -153,41 +186,18 @@
     </div>
     <table class="cmpTable"><tbody id="cmpRows"></tbody></table>
     <p class="basis" id="cmpNote"></p>
-    <h2 id="cmpAltHead">Behtar options</h2>
+    <h2 id="cmpAltHead"></h2>
     <div id="cmpAlts" class="alts"></div>
-    <p class="aff">Ye Amazon India ke search links hain. Inse kuch kharida to commission mil sakta hai.</p>
-    <button id="btnCmpAgain" class="big" type="button">Dobara compare karo</button>
-  </section>
-
-  <section id="working" hidden>
-    <div class="preview"><img id="previewImg" alt=""></div>
-    <p id="statusText">Photo padh raha hu...</p>
-    <div class="bar"><i id="barFill"></i></div>
-  </section>
-
-  <section id="result" hidden>
-    <div id="verdictCard" class="verdict mid">
-      <div class="vword" id="vWord"></div>
-      <div class="vsub" id="vSub"></div>
-    </div>
-    <h2>Kyun</h2>
-    <ul id="reasons"></ul>
-    <div id="facts" class="facts"></div>
-    <p id="missing" class="basis" style="margin-top:-8px"></p>
-    <p id="basis" class="basis"></p>
-    <h2>Is se behtar options</h2>
-    <div id="alts" class="alts"></div>
-    <p class="aff">Ye Amazon India ke search links hain. Inse kuch kharida to commission mil sakta hai.</p>
-    <details class="raw"><summary>Label se padha gaya text</summary><pre id="rawText"></pre></details>
-    <button id="btnAgain" class="big" type="button">Dobara check karo</button>
+    <p class="aff" id="tAff2"></p>
+    <button id="btnCmpAgain" class="big" type="button"></button>
   </section>
 
   <section id="error" hidden>
     <p id="errorText"></p>
-    <button id="btnRetry" class="big" type="button">Dobara try karo</button>
+    <button id="btnRetry" class="big" type="button"></button>
   </section>
 
-  <footer>Sirf jankari ke liye. Medical advice nahi.</footer>
+  <footer id="tFooter"></footer>
 </main>
 
 <input id="fileCam" type="file" accept="image/*" capture="environment" hidden>
@@ -206,11 +216,136 @@
    ================================================================== */
 var AMAZON_TAG = 'akshyd23-21';
 
+/* ---------------- language ---------------- */
+var LANG = 'en';
+
+var T = {
+  title: { en: 'Label Check', hi: 'Label Check' },
+  sub: { en: 'Photograph the back of a packet. Get a plain answer.', hi: 'Packet ka label photo lo. Seedha jawab milega.' },
+  btnPhoto: { en: 'Take a photo', hi: 'Photo lo' },
+  btnGallery: { en: 'Choose from gallery', hi: 'Gallery se chuno' },
+  btnCmpMode: { en: 'Compare two packets', hi: 'Do packet compare karo' },
+  manualSummary: { en: 'Could not read the photo? Type the text', hi: 'Photo se nahi padha? Text likh do' },
+  manualPlaceholder: { en: 'Type the ingredients and nutrition lines here', hi: 'Ingredients aur nutrition ki lines yahan likh do' },
+  btnManual: { en: 'Check it', hi: 'Check karo' },
+  btnAgain: { en: 'Check another packet', hi: 'Dobara check karo' },
+  btnRetry: { en: 'Try again', hi: 'Dobara try karo' },
+  why: { en: 'Why', hi: 'Kyun' },
+  altsHead: { en: 'Better options', hi: 'Is se behtar options' },
+  aff: { en: 'These are Amazon India search links. If something is bought through them, we may earn a commission.', hi: 'Ye Amazon India ke search links hain. Inse kuch kharida to commission mil sakta hai.' },
+  rawSummary: { en: 'Text read from the label', hi: 'Label se padha gaya text' },
+  footer: { en: 'For information only. Not medical advice.', hi: 'Sirf jankari ke liye. Medical advice nahi.' },
+  altCta: { en: 'Search on Amazon India', hi: 'Amazon India pe search karo' },
+
+  cmpHint: { en: 'Photograph both packets. You will see them side by side.', hi: 'Do packet ke label ki photo lo. Dono ka side by side compare hoga.' },
+  slotA: { en: 'Packet A', hi: 'Packet A' },
+  slotB: { en: 'Packet B', hi: 'Packet B' },
+  btnAPhoto: { en: 'Photo of A', hi: 'A ki photo lo' },
+  btnAGal: { en: 'A from gallery', hi: 'A gallery se' },
+  btnBPhoto: { en: 'Photo of B', hi: 'B ki photo lo' },
+  btnBGal: { en: 'B from gallery', hi: 'B gallery se' },
+  btnCompare: { en: 'Compare', hi: 'Compare karo' },
+  btnBack: { en: 'Back', hi: 'Wapas' },
+  btnCmpAgain: { en: 'Compare again', hi: 'Dobara compare karo' },
+
+  stReading: { en: 'Reading the photo...', hi: 'Photo padh raha hu...' },
+  stPrep: { en: 'Getting ready...', hi: 'Taiyari ho rahi hai...' },
+  stWorking: { en: 'Working out the answer...', hi: 'Label samajh raha hu...' },
+  stA: { en: 'Reading A...', hi: 'A padh raha hu...' },
+  stB: { en: 'Reading B...', hi: 'B padh raha hu...' },
+  stCmp: { en: 'Comparing...', hi: 'Compare kar raha hu...' },
+
+  errPhoto: { en: 'That photo could not be opened. Take it again.', hi: 'Photo khul nahi payi. Dobara photo lo.' },
+  errRead: { en: 'Could not read that label. In good light, shoot straight at the label.', hi: 'Label theek se padha nahi gaya. Roshni me, packet ke label ke seedha saamne se photo lo.' },
+  errProcess: { en: 'That photo did not go through. Try once more, or type the label text.', hi: 'Photo process nahi ho payi. Ek baar aur try karo, ya label ka text likh do.' },
+  errCmpRead: { en: '{x} could not be read. In good light, shoot straight at the label.', hi: '{x} ka label padha nahi gaya. Roshni me, label ke seedha saamne se photo lo.' },
+  errCmp: { en: 'The comparison did not go through. Try once more.', hi: 'Compare nahi ho paya. Ek baar aur try karo.' },
+
+  good: { en: 'Good', hi: 'Achha hai' },
+  okay: { en: 'Okay', hi: 'Theek hai' },
+  bad: { en: 'Bad', hi: 'Bekar hai' },
+  subGood: { en: 'Fine to eat regularly.', hi: 'Roz kha sakte ho.' },
+  subOkay: { en: 'Fine now and then, not every day.', hi: 'Kabhi kabhi chalta hai, roz nahi.' },
+  subBad: { en: 'Not for every day. Now and then is fine.', hi: 'Roz mat khao. Kabhi kabhi theek.' },
+
+  rSugarHigh: { en: '<b>Sugar {n} g</b> per 100 g, very high', hi: '<b>Sugar {n} g</b> per 100 g, bahut zyada' },
+  rSugarMid: { en: '<b>Sugar {n} g</b> per 100 g, high', hi: '<b>Sugar {n} g</b> per 100 g, zyada hai' },
+  rSugarLow: { en: 'Sugar is low ({n} g per 100 g)', hi: 'Sugar kam hai ({n} g per 100 g)' },
+  rSaltHigh: { en: '<b>Salt {n} g</b> per 100 g, very high', hi: '<b>Salt {n} g</b> per 100 g, bahut zyada' },
+  rSaltMid: { en: 'Salt {n} g per 100 g, a bit high', hi: 'Salt {n} g per 100 g, thoda zyada' },
+  rSaltLow: { en: 'Salt is low ({n} g per 100 g)', hi: 'Salt kam hai ({n} g per 100 g)' },
+  rSatHigh: { en: 'Saturated fat {n} g per 100 g, high', hi: 'Saturated fat {n} g per 100 g, zyada' },
+  rSatMid: { en: 'Saturated fat {n} g per 100 g', hi: 'Saturated fat {n} g per 100 g' },
+  rProtein: { en: 'Protein {n} g per 100 g, good', hi: 'Protein {n} g per 100 g, achha' },
+  rFibre: { en: 'Fibre {n} g per 100 g, good', hi: 'Fibre {n} g per 100 g, achha' },
+  rPalm: { en: 'Made with refined or palm oil', hi: 'Refined ya palm oil use hua hai' },
+  rMaida: { en: 'Maida base, not whole grain', hi: 'Maida base hai, whole grain nahi' },
+  rSyrup: { en: 'Hidden sugar (syrup or dextrose)', hi: 'Chhupa sugar hai (syrup / dextrose)' },
+  rSugarTop: { en: 'Sugar is among the top ingredients', hi: 'Sugar top ingredients me hai' },
+  rAddMany: { en: '{n} additives or INS numbers found', hi: '{n} additive / INS number mile' },
+  rAddOne: { en: '1 additive found', hi: '1 additive mila hai' },
+  rSweetener: { en: 'Contains an artificial sweetener', hi: 'Artificial sweetener hai' },
+  rWholeGrain: { en: 'Whole grain or dal base', hi: 'Whole grain ya dal base hai' },
+  rNuts: { en: 'Contains nuts or seeds', hi: 'Nuts ya seeds hai' },
+  rNoSugar: { en: 'Says no added sugar', hi: 'No added sugar likha hai' },
+  rNoPres: { en: 'Says no preservatives', hi: 'Preservative free likha hai' },
+  rLongList: { en: 'Long ingredient list ({n} items)', hi: 'Bahut lambi ingredient list ({n} cheezein)' },
+  rFallback: { en: 'No big red flag on the label', hi: 'Label me koi bada red flag nahi mila' },
+
+  b100: { en: 'Numbers are per 100 g.', hi: 'Numbers per 100 g ke hisaab se.' },
+  bServe: { en: 'Numbers are per serve; the label does not give per 100 g.', hi: 'Numbers per serve ke hisaab se, per 100 g nahi mila.' },
+  bNone: { en: 'No nutrition table on the label, so only the ingredients were checked.', hi: 'Nutrition table nahi mila, sirf ingredients dekhe.' },
+
+  nSugar: { en: 'Sugar', hi: 'Sugar' },
+  nSalt: { en: 'Salt', hi: 'Salt' },
+  nSatFat: { en: 'Saturated fat', hi: 'Saturated fat' },
+  nProtein: { en: 'Protein', hi: 'Protein' },
+  nFibre: { en: 'Fibre', hi: 'Fibre' },
+  nCalcium: { en: 'Calcium', hi: 'Calcium' },
+  nPotassium: { en: 'Potassium', hi: 'Potassium' },
+  nVitC: { en: 'Vitamin C', hi: 'Vitamin C' },
+  nVitA: { en: 'Vitamin A', hi: 'Vitamin A' },
+  nVitD: { en: 'Vitamin D', hi: 'Vitamin D' },
+  missingLine: { en: 'Not on the label: {list}', hi: 'Label pe nahi likha: {list}' },
+
+  cmpBetter: { en: '{x} is better', hi: '{x} behtar hai' },
+  cmpLessBad: { en: '{x} is less bad', hi: '{x} kam kharab hai' },
+  cmpTie: { en: 'About the same', hi: 'Dono lagbhag barabar hain' },
+  whySugar: { en: 'less sugar ({x} {a} g, {y} {b} g)', hi: 'sugar kam ({x} {a} g, {y} {b} g)' },
+  whySalt: { en: 'less salt ({x} {a} g, {y} {b} g)', hi: 'salt kam ({x} {a} g, {y} {b} g)' },
+  whySat: { en: 'less saturated fat ({x} {a} g, {y} {b} g)', hi: 'sat fat kam ({x} {a} g, {y} {b} g)' },
+  whyAdd: { en: 'fewer additives ({x} {a}, {y} {b})', hi: 'additives kam ({x} {a}, {y} {b})' },
+  whyPalm: { en: 'palm or refined oil only in {y}', hi: 'palm ya refined oil sirf {y} me hai' },
+  whyMaida: { en: 'maida only in {y}', hi: 'maida sirf {y} me hai' },
+  whySmall: { en: 'the scores are close, both labels read about the same', hi: 'score ka farak chhota hai, dono ka nutrition kareeb hai' },
+  tieWhy: { en: 'No big difference in sugar, salt or additives', hi: 'Sugar, salt aur additives me bada farak nahi mila' },
+  rowAdd: { en: 'Additives / INS', hi: 'Additives / INS' },
+  rowPalm: { en: 'Palm / refined oil', hi: 'Palm / refined oil' },
+  rowMaida: { en: 'Maida', hi: 'Maida' },
+  rowSyrup: { en: 'Hidden sugar (syrup)', hi: 'Chhupa sugar (syrup)' },
+  yes: { en: 'yes', hi: 'haan' },
+  no: { en: 'no', hi: 'nahi' },
+  notOnLabel: { en: 'not on label', hi: 'nahi mila' },
+  noteMissing: { en: 'One label has no nutrition table, so those rows show "not on label" and were left out of the comparison.', hi: 'Ek label par nutrition table nahi mila, wahan "nahi mila" likha hai. Wo row compare me nahi li gayi.' },
+  noteOnly: { en: 'Only what the two labels print was compared.', hi: 'Sirf label par jo likha hai wahi compare hua hai.' },
+  altsFor: { en: 'Better options for {x}', hi: '{x} ke behtar options' }
+};
+
+function t(key, params){
+  var o = T[key];
+  var s = o ? (o[LANG] || o.en) : key;
+  if (params) Object.keys(params).forEach(function(k){ s = s.split('{' + k + '}').join(params[k]); });
+  return s;
+}
+function fmt(v){
+  var r = v < 1 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
+  return String(r);
+}
 /* ==== ANALYSIS-START ==== */
 function num(s){ return parseFloat(String(s).replace(',', '.')); }
 
-function norm(t){
-  return (t || '')
+function norm(txt){
+  return (txt || '')
     .replace(/[|¦]/g, ' ')
     .replace(/[•·]/g, ' ')
     .replace(/\b0([0-9])([0-9])?(?=\s*(?:g|gm|mg|kg|kcal|ml))/g, function(m, a, b){ return b ? '0.' + a + b : '0.' + a; })
@@ -219,12 +354,10 @@ function norm(t){
     .toLowerCase();
 }
 
-/* Pick the block of text that holds the nutrition numbers. */
 function pickBasis(text){
   var m = text.match(/per\s*100\s*(?:g|gm|gms|ml|m\s*l)?/);
   if (m){
-    var start = m.index;
-    var win = text.slice(start, start + 800);
+    var win = text.slice(m.index, m.index + 800);
     var rest = win.slice(m[0].length);
     var cut = rest.search(/per\s*(?:serve|serving|pack|piece|30\s*g|1\s*serve|container)/);
     if (cut > 0) win = win.slice(0, m[0].length + cut);
@@ -235,15 +368,26 @@ function pickBasis(text){
   return { text: text, basis: 'none' };
 }
 
-function grabG(win, labelRe, allowMg){
+function grabG(win, labelRe){
   var re = new RegExp(labelRe + '[^0-9]{0,26}([0-9]+(?:[.,][0-9]+)?)\\s*(mg|g|gm)?', 'i');
   var m = win.match(re);
   if (!m) return null;
   var v = num(m[1]);
   var unit = (m[2] || 'g').toLowerCase();
   if (!isFinite(v)) return null;
-  if (unit === 'mg' && allowMg !== false) v = v / 1000;
+  if (unit === 'mg') v = v / 1000;
   return v;
+}
+
+function grabMg(win, labelRe){
+  var re = new RegExp(labelRe + '[^0-9]{0,26}([0-9]+(?:[.,][0-9]+)?)\\s*(mg|mcg|g|iu)?', 'i');
+  var m = win.match(re);
+  if (!m) return null;
+  var v = num(m[1]);
+  var u = (m[2] || 'mg').toLowerCase();
+  if (!isFinite(v) || v <= 0) return null;
+  if (u === 'g') v = v * 1000;
+  return v > 100000 ? null : v;
 }
 
 function readNutrition(text){
@@ -261,19 +405,8 @@ function readNutrition(text){
   var winNoSat = win.replace(/saturat\w*[^0-9]{0,14}[0-9]+(?:[.,][0-9]+)?/ig, ' ');
   out.fat = grabG(winNoSat, 'fat');
 
-  function grabMg(win2, labelRe){
-    var re = new RegExp(labelRe + '[^0-9]{0,26}([0-9]+(?:[.,][0-9]+)?)\\s*(mg|mcg|g|iu)?', 'i');
-    var m = win2.match(re);
-    if (!m) return null;
-    var v = num(m[1]);
-    var u = (m[2] || 'mg').toLowerCase();
-    if (!isFinite(v) || v <= 0) return null;
-    if (u === 'g') v = v * 1000;
-    return v > 100000 ? null : v;
-  }
   out.calcium = grabMg(win, 'calcium');
   out.potassium = grabMg(win, 'potassium');
-  out.iron = grabMg(win, 'iron');
   out.vitC = grabMg(win, 'vitamin\\s*c');
   out.vitA = grabMg(win, 'vitamin\\s*a');
   out.vitD = grabMg(win, 'vitamin\\s*d');
@@ -295,7 +428,6 @@ function readNutrition(text){
   return out;
 }
 
-/* Ingredient block only: everything after the word "ingredients". */
 function ingredientBlock(text){
   var i = text.search(/[il1]ngredients?\b/);
   if (i < 0) return '';
@@ -318,7 +450,6 @@ var ADDITIVE_WORDS = [
   'modified starch', 'thickener', 'texturizer', 'texturiser'
 ];
 
-/* Product type, used only to pick same-category alternatives. */
 var CATS = [
   { id: 'biscuit', re: /(biscuit|cookie|cookies|cracker|wafer|rusk|marie|khari)/ },
   { id: 'noodle',  re: /(noodle|noodles|pasta|macaroni|vermicelli|sewai|hakka)/ },
@@ -334,44 +465,44 @@ var CATS = [
    tags say which label problem that suggestion answers. */
 var ALT = {
   biscuit: [
-    { t: 'Whole wheat biscuits (maida nahi)', q: 'whole wheat biscuits no maida', tags: ['maida', 'palm'] },
-    { t: 'Sugar-free biscuits', q: 'sugar free biscuits', tags: ['sugar'] },
-    { t: 'Biscuits (no palm oil)', q: 'biscuits no palm oil', tags: ['palm'] },
-    { t: 'Biscuits (no preservatives)', q: 'biscuits no preservatives', tags: ['additives'] }
+    { t: { en: 'Whole wheat biscuits (no maida)', hi: 'Whole wheat biscuits (maida nahi)' }, q: 'whole wheat biscuits no maida', tags: ['maida', 'palm'] },
+    { t: { en: 'Sugar-free biscuits', hi: 'Sugar-free biscuits' }, q: 'sugar free biscuits', tags: ['sugar'] },
+    { t: { en: 'Biscuits with no palm oil', hi: 'Biscuits (no palm oil)' }, q: 'biscuits no palm oil', tags: ['palm'] },
+    { t: { en: 'Biscuits with no preservatives', hi: 'Biscuits (no preservatives)' }, q: 'biscuits no preservatives', tags: ['additives'] }
   ],
   snack: [
-    { t: 'Roasted chana', q: 'roasted chana', tags: ['salt', 'fat'] },
-    { t: 'Baked namkeen (palm oil nahi)', q: 'baked namkeen no palm oil', tags: ['palm'] },
-    { t: 'Namkeen (low sodium)', q: 'namkeen low sodium', tags: ['salt'] }
+    { t: { en: 'Roasted chana', hi: 'Roasted chana' }, q: 'roasted chana', tags: ['salt', 'fat'] },
+    { t: { en: 'Baked namkeen (no palm oil)', hi: 'Baked namkeen (palm oil nahi)' }, q: 'baked namkeen no palm oil', tags: ['palm'] },
+    { t: { en: 'Namkeen with low sodium', hi: 'Namkeen (low sodium)' }, q: 'namkeen low sodium', tags: ['salt'] }
   ],
   drink: [
-    { t: 'Coconut water (no added sugar)', q: 'coconut water no added sugar', tags: ['sugar'] },
-    { t: 'Unsweetened green tea', q: 'unsweetened green tea', tags: ['sugar'] },
-    { t: '100% juice (no added sugar)', q: '100 percent juice no sugar', tags: ['sugar'] }
+    { t: { en: 'Coconut water (no added sugar)', hi: 'Coconut water (no added sugar)' }, q: 'coconut water no added sugar', tags: ['sugar'] },
+    { t: { en: 'Unsweetened green tea', hi: 'Unsweetened green tea' }, q: 'unsweetened green tea', tags: ['sugar'] },
+    { t: { en: '100% juice (no added sugar)', hi: '100% juice (no added sugar)' }, q: '100 percent juice no sugar', tags: ['sugar'] }
   ],
   cereal: [
-    { t: 'Plain oats', q: 'plain oats', tags: ['sugar', 'additives'] },
-    { t: 'Muesli (no added sugar)', q: 'no added sugar muesli', tags: ['sugar'] }
+    { t: { en: 'Plain oats', hi: 'Plain oats' }, q: 'plain oats', tags: ['sugar', 'additives'] },
+    { t: { en: 'Muesli with no added sugar', hi: 'Muesli (no added sugar)' }, q: 'no added sugar muesli', tags: ['sugar'] }
   ],
   dairy: [
-    { t: 'Plain curd', q: 'plain curd', tags: ['sugar'] },
-    { t: 'Low fat paneer', q: 'low fat paneer', tags: ['fat'] }
+    { t: { en: 'Plain curd', hi: 'Plain curd' }, q: 'plain curd', tags: ['sugar'] },
+    { t: { en: 'Low fat paneer', hi: 'Low fat paneer' }, q: 'low fat paneer', tags: ['fat'] }
   ],
   noodle: [
-    { t: 'Whole wheat noodles', q: 'whole wheat noodles', tags: ['maida'] },
-    { t: 'Millet noodles', q: 'millet noodles', tags: ['maida'] }
+    { t: { en: 'Whole wheat noodles', hi: 'Whole wheat noodles' }, q: 'whole wheat noodles', tags: ['maida'] },
+    { t: { en: 'Millet noodles', hi: 'Millet noodles' }, q: 'millet noodles', tags: ['maida'] }
   ],
   sauce: [
-    { t: 'Ketchup (no added sugar)', q: 'no added sugar ketchup', tags: ['sugar'] },
-    { t: 'Tomato puree (no preservatives)', q: 'tomato puree no preservatives', tags: ['additives'] }
+    { t: { en: 'Ketchup with no added sugar', hi: 'Ketchup (no added sugar)' }, q: 'no added sugar ketchup', tags: ['sugar'] },
+    { t: { en: 'Tomato puree with no preservatives', hi: 'Tomato puree (no preservatives)' }, q: 'tomato puree no preservatives', tags: ['additives'] }
   ],
   sweet: [
-    { t: 'Dark chocolate 70%', q: 'dark chocolate 70 cocoa', tags: ['sugar'] },
-    { t: 'Date sweets (no added sugar)', q: 'dates sweets no added sugar', tags: ['sugar'] }
+    { t: { en: 'Dark chocolate 70%', hi: 'Dark chocolate 70%' }, q: 'dark chocolate 70 cocoa', tags: ['sugar'] },
+    { t: { en: 'Date sweets with no added sugar', hi: 'Date sweets (no added sugar)' }, q: 'dates sweets no added sugar', tags: ['sugar'] }
   ],
   generic: [
-    { t: 'Snacks (palm oil nahi)', q: 'healthy snacks no palm oil', tags: ['palm'] },
-    { t: 'Roasted chana', q: 'roasted chana', tags: ['salt', 'fat'] }
+    { t: { en: 'Snacks with no palm oil', hi: 'Snacks (palm oil nahi)' }, q: 'healthy snacks no palm oil', tags: ['palm'] },
+    { t: { en: 'Roasted chana', hi: 'Roasted chana' }, q: 'roasted chana', tags: ['salt', 'fat'] }
   ]
 };
 
@@ -417,39 +548,42 @@ function analyzeLabel(rawText){
   var nut = readNutrition(text);
   var ing = ingredientBlock(text);
   var hasIng = ing.length > 12;
+  var ingInfo = { additives: 0, palmOil: false, maida: false, syrup: false, wholeGrain: false };
 
-  function add(w, msg){ flags.push({ w: w, msg: msg }); }
+  function add(w, k, p){ flags.push({ w: w, k: k, p: p || {} }); }
 
-  /* --- nutrition based --- */
   if (nut.sugar !== null){
-    if (nut.sugar >= 22.5) add(3, '<b>Sugar ' + fmt(nut.sugar) + ' g</b> per 100 g, bahut zyada');
-    else if (nut.sugar >= 10) add(1.8, '<b>Sugar ' + fmt(nut.sugar) + ' g</b> per 100 g, zyada hai');
-    else if (nut.sugar <= 5) add(-1.2, 'Sugar kam hai (' + fmt(nut.sugar) + ' g per 100 g)');
+    if (nut.sugar >= 22.5) add(3, 'rSugarHigh', { n: fmt(nut.sugar) });
+    else if (nut.sugar >= 10) add(1.8, 'rSugarMid', { n: fmt(nut.sugar) });
+    else if (nut.sugar <= 5) add(-1.2, 'rSugarLow', { n: fmt(nut.sugar) });
   }
   if (nut.salt !== null){
-    if (nut.salt >= 1.5) add(3, '<b>Salt ' + fmt(nut.salt) + ' g</b> per 100 g, bahut zyada');
-    else if (nut.salt >= 0.75) add(1.5, 'Salt ' + fmt(nut.salt) + ' g per 100 g, thoda zyada');
-    else if (nut.salt <= 0.3) add(-1, 'Salt kam hai (' + fmt(nut.salt) + ' g per 100 g)');
+    if (nut.salt >= 1.5) add(3, 'rSaltHigh', { n: fmt(nut.salt) });
+    else if (nut.salt >= 0.75) add(1.5, 'rSaltMid', { n: fmt(nut.salt) });
+    else if (nut.salt <= 0.3) add(-1, 'rSaltLow', { n: fmt(nut.salt) });
   }
   if (nut.satFat !== null){
-    if (nut.satFat >= 5) add(2, 'Saturated fat ' + fmt(nut.satFat) + ' g per 100 g, zyada');
-    else if (nut.satFat >= 2) add(1, 'Saturated fat ' + fmt(nut.satFat) + ' g per 100 g');
+    if (nut.satFat >= 5) add(2, 'rSatHigh', { n: fmt(nut.satFat) });
+    else if (nut.satFat >= 2) add(1, 'rSatMid', { n: fmt(nut.satFat) });
   }
-  if (nut.protein !== null && nut.protein >= 10) add(-1, 'Protein ' + fmt(nut.protein) + ' g per 100 g, achha');
-  if (nut.fibre !== null && nut.fibre >= 6) add(-0.8, 'Fibre ' + fmt(nut.fibre) + ' g per 100 g, achha');
+  if (nut.protein !== null && nut.protein >= 10) add(-1, 'rProtein', { n: fmt(nut.protein) });
+  if (nut.fibre !== null && nut.fibre >= 6) add(-0.8, 'rFibre', { n: fmt(nut.fibre) });
 
-  /* --- ingredient based --- */
-  var ingInfo = { additives: 0, palmOil: false, maida: false, syrup: false, wholeGrain: false };
   if (hasIng){
-    if (/(palm\s*oil|palmolein|vanaspati|hydrogenated|interesterified|shortening|margarine|dalda|edible vegetable oil|refined (?:sunflower|soyabean|soybean|rice bran|groundnut|cottonseed|coconut) oil)/.test(ing))
-      add(2.5, 'Refined ya palm oil use hua hai');
-    if (/(refined wheat flour|maida|refined flour)/.test(ing))
-      add(1.8, 'Maida base hai, whole grain nahi');
-    if (/(glucose syrup|high fructose|corn syrup|invert sugar|liquid glucose|maltodextrin|dextrose|fructose)/.test(ing))
-      add(1.5, 'Chhupa sugar hai (syrup / dextrose)');
+    if (/(palm\s*oil|palmolein|vanaspati|hydrogenated|interesterified|shortening|margarine|dalda|edible vegetable oil|refined (?:sunflower|soyabean|soybean|rice bran|groundnut|cottonseed|coconut) oil)/.test(ing)){
+      ingInfo.palmOil = true;
+      add(2.5, 'rPalm');
+    }
+    if (/(refined wheat flour|maida|refined flour)/.test(ing)){
+      ingInfo.maida = true;
+      add(1.8, 'rMaida');
+    }
+    if (/(glucose syrup|high fructose|corn syrup|invert sugar|liquid glucose|maltodextrin|dextrose|fructose)/.test(ing)){
+      ingInfo.syrup = true;
+      add(1.5, 'rSyrup');
+    }
     var first3 = ing.split(',').slice(0, 3).join(',');
-    if (/\bsugar\b/.test(first3) && !/no added sugar/.test(ing))
-      add(1.2, 'Sugar top ingredients me hai');
+    if (/\bsugar\b/.test(first3) && !/no added sugar/.test(ing)) add(1.2, 'rSugarTop');
 
     var hits = {};
     var count = 0;
@@ -464,27 +598,21 @@ function analyzeLabel(rawText){
       }
     }
     ingInfo.additives = count;
-    ingInfo.palmOil = /(palm\s*oil|palmolein|vanaspati|hydrogenated|interesterified|shortening|margarine|dalda|edible vegetable oil|refined (?:sunflower|soyabean|soybean|rice bran|groundnut|cottonseed|coconut) oil)/.test(ing);
-    ingInfo.maida = /(refined wheat flour|maida|refined flour)/.test(ing);
-    ingInfo.syrup = /(glucose syrup|high fructose|corn syrup|invert sugar|liquid glucose|maltodextrin|dextrose|fructose)/.test(ing);
-    ingInfo.wholeGrain = /(whole\s*wheat|whole\s*grain|wholegrain|\batta\b|chakki|besan|chana|gram flour|moong|rajma|\bdal\b|oats|millet|ragi|jowar|bajra|quinoa|brown rice)/.test(ing);
-    if (count >= 5) add(3, count + ' additive / INS number mile');
-    else if (count >= 2) add(1.6, count + ' additive / INS number mile');
-    else if (count === 1) add(1, '1 additive mila hai');
-    if (/(aspartame|sucralose|acesulfame|saccharin)/.test(ing))
-      add(1.2, 'Artificial sweetener hai');
+    if (count >= 5) add(3, 'rAddMany', { n: count });
+    else if (count >= 2) add(1.6, 'rAddMany', { n: count });
+    else if (count === 1) add(1, 'rAddOne');
+    if (/(aspartame|sucralose|acesulfame|saccharin)/.test(ing)) add(1.2, 'rSweetener');
 
-    if (/(whole\s*wheat|whole\s*grain|wholegrain|\batta\b|chakki|besan|chana|gram flour|moong|rajma|\bdal\b|oats|millet|ragi|jowar|bajra|quinoa|brown rice)/.test(ing))
-      add(-1.2, 'Whole grain ya dal base hai');
-    if (/(peanut|groundnut|almond|cashew|pista|walnut|sesame|flax|chia)/.test(ing))
-      add(-0.8, 'Nuts ya seeds hai');
-    if (/(no added sugar|without added sugar|zero added sugar)/.test(ing))
-      add(-1, 'No added sugar likha hai');
-    if (/(no preservatives?|preservative free|no artificial)/.test(ing))
-      add(-0.8, 'Preservative free likha hai');
+    if (/(whole\s*wheat|whole\s*grain|wholegrain|\batta\b|chakki|besan|chana|gram flour|moong|rajma|\bdal\b|oats|millet|ragi|jowar|bajra|quinoa|brown rice)/.test(ing)){
+      ingInfo.wholeGrain = true;
+      add(-1.2, 'rWholeGrain');
+    }
+    if (/(peanut|groundnut|almond|cashew|pista|walnut|sesame|flax|chia)/.test(ing)) add(-0.8, 'rNuts');
+    if (/(no added sugar|without added sugar|zero added sugar)/.test(ing)) add(-1, 'rNoSugar');
+    if (/(no preservatives?|preservative free|no artificial)/.test(ing)) add(-0.8, 'rNoPres');
 
     var items = ing.split(',').filter(function(s){ return s.trim().length > 1; });
-    if (items.length >= 14) add(1, 'Bahut lambi ingredient list (' + items.length + ' cheezein)');
+    if (items.length >= 14) add(1, 'rLongList', { n: items.length });
   }
 
   var problems = [];
@@ -495,77 +623,70 @@ function analyzeLabel(rawText){
   if (ingInfo.maida) problems.push('maida');
   if (ingInfo.additives >= 2) problems.push('additives');
 
-  /* --- decide --- */
   var score = flags.reduce(function(a, f){ return a + f.w; }, 0);
   var enough = text.length >= 60 && (nut.sugar !== null || nut.salt !== null || nut.fat !== null || hasIng);
+  if (!enough) return { ok: false };
 
-  if (!enough){
-    return { ok: false, reason: 'Label theek se padha nahi gaya. Roshni me, packet ke label ke seedha saamne se photo lo.' };
-  }
-
-  var level, word, sub;
-  if (score >= 3.5){ level = 'bad'; word = 'Bekar hai'; sub = 'Roz mat khao. Kabhi kabhi theek.'; }
-  else if (score >= 0.5){ level = 'mid'; word = 'Theek hai'; sub = 'Kabhi kabhi chalta hai, roz nahi.'; }
-  else { level = 'good'; word = 'Achha hai'; sub = 'Roz kha sakte ho.'; }
+  var level, wordKey, subKey;
+  if (score >= 3.5){ level = 'bad'; wordKey = 'bad'; subKey = 'subBad'; }
+  else if (score >= 0.5){ level = 'mid'; wordKey = 'okay'; subKey = 'subOkay'; }
+  else { level = 'good'; wordKey = 'good'; subKey = 'subGood'; }
 
   var reasons = flags.slice().sort(function(a, b){ return Math.abs(b.w) - Math.abs(a.w); });
-  var out = [];
-  var seen = {};
+  var out = [], seen = {};
   for (var j = 0; j < reasons.length && out.length < 4; j++){
-    if (seen[reasons[j].msg]) continue;
-    seen[reasons[j].msg] = 1;
-    out.push(reasons[j].msg);
+    var rk = reasons[j].k + JSON.stringify(reasons[j].p);
+    if (seen[rk]) continue;
+    seen[rk] = 1;
+    out.push(reasons[j]);
   }
   if (out.length < 3){
-    var joined = out.join(' ').toLowerCase();
-    if (nut.sugar !== null && joined.indexOf('sugar') < 0) out.push('Sugar ' + fmt(nut.sugar) + ' g per 100 g');
-    if (nut.salt !== null && joined.indexOf('salt') < 0) out.push('Salt ' + fmt(nut.salt) + ' g per 100 g');
-    if (nut.fat !== null && joined.indexOf('fat') < 0) out.push('Fat ' + fmt(nut.fat) + ' g per 100 g');
-    if (out.length < 2) out.push('Label me koi bada red flag nahi mila');
+    var have = out.map(function(r){ return r.k; }).join(' ');
+    if (nut.sugar !== null && have.indexOf('rSugar') < 0) out.push({ k: 'fSugar', p: { n: fmt(nut.sugar) } });
+    if (nut.salt !== null && have.indexOf('rSalt') < 0) out.push({ k: 'fSalt', p: { n: fmt(nut.salt) } });
+    if (nut.fat !== null && have.indexOf('rSat') < 0 && have.indexOf('fFat') < 0) out.push({ k: 'fFat', p: { n: fmt(nut.fat) } });
+    if (out.length < 2) out.push({ k: 'rFallback', p: {} });
   }
 
-  var basisNote = nut.basis === '100' ? 'Numbers per 100 g ke hisaab se.'
-    : nut.basis === 'serve' ? 'Numbers per serve ke hisaab se, per 100 g nahi mila.'
-    : 'Nutrition table nahi mila, sirf ingredients dekhe.';
-
   return {
-    ok: true, level: level, word: word, sub: sub, reasons: out,
-    facts: factsOf(nut), basisNote: basisNote,
+    ok: true, level: level, wordKey: wordKey, subKey: subKey,
+    reasons: out,
+    facts: factsOf(nut), missing: missingOf(nut),
+    basisKey: nut.basis === '100' ? 'b100' : (nut.basis === 'serve' ? 'bServe' : 'bNone'),
     alts: alternativesFor(text, problems),
-    score: score, nut: nut, ing: ingInfo, text: text,
-    missing: missingOf(nut), problems: problems
+    score: score, nut: nut, ing: ingInfo, text: text, problems: problems
   };
-}
-
-function fmt(v){
-  var r = v < 1 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
-  return String(r);
 }
 
 function factsOf(n){
   var f = [];
-  if (n.sugar !== null) f.push('Sugar ' + fmt(n.sugar) + ' g');
-  if (n.salt !== null) f.push('Salt ' + fmt(n.salt) + ' g');
-  if (n.fat !== null) f.push('Fat ' + fmt(n.fat) + ' g');
-  if (n.satFat !== null) f.push('Sat fat ' + fmt(n.satFat) + ' g');
-  if (n.protein !== null) f.push('Protein ' + fmt(n.protein) + ' g');
-  if (n.fibre !== null) f.push('Fibre ' + fmt(n.fibre) + ' g');
-  if (n.calcium !== null) f.push('Calcium ' + Math.round(n.calcium) + ' mg');
-  if (n.potassium !== null) f.push('Potassium ' + Math.round(n.potassium) + ' mg');
-  if (n.iron !== null) f.push('Iron ' + fmt(n.iron) + ' mg');
-  if (n.vitC !== null) f.push('Vit C ' + fmt(n.vitC) + ' mg');
+  if (n.sugar !== null) f.push({ k: 'nSugar', v: fmt(n.sugar) + ' g' });
+  if (n.salt !== null) f.push({ k: 'nSalt', v: fmt(n.salt) + ' g' });
+  if (n.fat !== null) f.push({ k: 'fFatShort', v: fmt(n.fat) + ' g' });
+  if (n.satFat !== null) f.push({ k: 'fSatShort', v: fmt(n.satFat) + ' g' });
+  if (n.protein !== null) f.push({ k: 'nProtein', v: fmt(n.protein) + ' g' });
+  if (n.fibre !== null) f.push({ k: 'nFibre', v: fmt(n.fibre) + ' g' });
+  if (n.calcium !== null) f.push({ k: 'nCalcium', v: Math.round(n.calcium) + ' mg' });
+  if (n.potassium !== null) f.push({ k: 'nPotassium', v: Math.round(n.potassium) + ' mg' });
+  if (n.vitC !== null) f.push({ k: 'nVitC', v: fmt(n.vitC) + ' mg' });
   return f;
 }
 
-var NUT_LABELS = [['sugar','Sugar'],['salt','Salt'],['satFat','Saturated fat'],['protein','Protein'],
-  ['fibre','Fibre'],['calcium','Calcium'],['potassium','Potassium'],['vitC','Vitamin C'],['vitA','Vitamin A'],['vitD','Vitamin D']];
+var NUT_KEYS = [['sugar','nSugar'],['salt','nSalt'],['satFat','nSatFat'],['protein','nProtein'],['fibre','nFibre'],
+  ['calcium','nCalcium'],['potassium','nPotassium'],['vitC','nVitC'],['vitA','nVitA'],['vitD','nVitD']];
 
 function missingOf(n){
   var m = [];
-  NUT_LABELS.forEach(function(p){ if (n[p[0]] === null) m.push(p[1]); });
+  NUT_KEYS.forEach(function(p){ if (n[p[0]] === null) m.push(p[1]); });
   return m;
 }
 /* ==== ANALYSIS-END ==== */
+
+T.fSugar = { en: 'Sugar {n} g per 100 g', hi: 'Sugar {n} g per 100 g' };
+T.fSalt = { en: 'Salt {n} g per 100 g', hi: 'Salt {n} g per 100 g' };
+T.fFat = { en: 'Fat {n} g per 100 g', hi: 'Fat {n} g per 100 g' };
+T.fFatShort = { en: 'Fat', hi: 'Fat' };
+T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
 
 (function(){
   var pick = document.getElementById('pick');
@@ -588,6 +709,50 @@ function missingOf(n){
   var imgB = document.getElementById('imgB');
   var btnCompare = document.getElementById('btnCompare');
   var shotA = null, shotB = null;
+  var lastView = null;
+
+  function setText(id, key, params){ document.getElementById(id).textContent = t(key, params); }
+
+  function applyStatic(){
+    document.documentElement.lang = LANG;
+    setText('tTitle', 'title');
+    setText('tSub', 'sub');
+    setText('btnCam', 'btnPhoto');
+    setText('btnGal', 'btnGallery');
+    setText('btnCmpMode', 'btnCmpMode');
+    setText('tManualSummary', 'manualSummary');
+    manualText.setAttribute('placeholder', t('manualPlaceholder'));
+    setText('btnManual', 'btnManual');
+    setText('btnAgain', 'btnAgain');
+    setText('btnRetry', 'btnRetry');
+    setText('tWhy', 'why');
+    setText('tAlts', 'altsHead');
+    setText('tAff1', 'aff');
+    setText('tAff2', 'aff');
+    setText('tRawSummary', 'rawSummary');
+    setText('tFooter', 'footer');
+    setText('tCmpHint', 'cmpHint');
+    setText('tSlotA', 'slotA');
+    setText('tSlotB', 'slotB');
+    setText('btnACam', 'btnAPhoto');
+    setText('btnAGal', 'btnAGal');
+    setText('btnBCam', 'btnBPhoto');
+    setText('btnBGal', 'btnBGal');
+    setText('btnCompare', 'btnCompare');
+    setText('btnCmpBack', 'btnBack');
+    setText('btnCmpAgain', 'btnCmpAgain');
+    document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
+    document.getElementById('langHi').className = LANG === 'hi' ? 'on' : '';
+  }
+
+  function setLang(l){
+    LANG = l;
+    applyStatic();
+    if (lastView && lastView.type === 'single') paintSingle(lastView.a, lastView.raw);
+    if (lastView && lastView.type === 'compare') paintCompare(lastView.A, lastView.B);
+  }
+  document.getElementById('langEn').onclick = function(){ setLang('en'); };
+  document.getElementById('langHi').onclick = function(){ setLang('hi'); };
 
   function show(el){
     [pick, working, result, errBox, cmpPick, cmpResult].forEach(function(s){ s.hidden = (s !== el); });
@@ -605,14 +770,15 @@ function missingOf(n){
   fileCam.onchange = function(){ if (fileCam.files[0]) runImage(fileCam.files[0]); };
   fileGal.onchange = function(){ if (fileGal.files[0]) runImage(fileGal.files[0]); };
   document.getElementById('btnManual').onclick = function(){
-    var t = manualText.value.trim();
-    if (t.length < 20){ manualText.focus(); return; }
-    show(result);
-    render(analyzeLabel(t), t);
+    var txt = manualText.value.trim();
+    if (txt.length < 20){ manualText.focus(); return; }
+    var a = analyzeLabel(txt);
+    if (!a.ok){ fail(t('errRead'), 'manual-short'); return; }
+    lastView = { type: 'single', a: a, raw: txt };
+    paintSingle(a, txt);
   };
   document.getElementById('btnAgain').onclick = reset;
   document.getElementById('btnRetry').onclick = reset;
-
   document.getElementById('btnCmpMode').onclick = function(){ resetCompare(); show(cmpPick); };
   document.getElementById('btnCmpBack').onclick = function(){ show(pick); };
   document.getElementById('btnCmpAgain').onclick = function(){ resetCompare(); show(cmpPick); };
@@ -642,7 +808,8 @@ function missingOf(n){
   function reset(){
     fileCam.value = ''; fileGal.value = '';
     previewImg.removeAttribute('src');
-    progress(0.06, 'Photo padh raha hu...');
+    lastView = null;
+    progress(0.06, t('stReading'));
     show(pick);
   }
 
@@ -695,62 +862,37 @@ function missingOf(n){
   async function runImage(file){
     show(working);
     try { previewImg.src = URL.createObjectURL(file); } catch(e){}
-    progress(0.08, 'Photo padh raha hu...');
+    progress(0.08, t('stReading'));
     try {
       var txt = await ocrImage(file, 0.1, 0.8);
-      progress(0.95, 'Label samajh raha hu...');
+      progress(0.95, t('stWorking'));
       var a = analyzeLabel(txt);
-      if (!a.ok){ fail(a.reason, 'short-text:' + txt.length); return; }
-      render(a, txt);
+      if (!a.ok){ fail(t('errRead'), 'short-text:' + txt.length); return; }
+      lastView = { type: 'single', a: a, raw: txt };
+      paintSingle(a, txt);
     } catch(e){
-      fail('Photo process nahi ho payi. Ek baar aur try karo, ya label ka text likh do.', e && (e.stack || e.message || e));
+      fail(t('errProcess'), e && (e.stack || e.message || e));
     }
   }
 
   async function runCompare(){
     show(working);
-    progress(0.05, 'A padh raha hu...');
+    progress(0.05, t('stA'));
     try {
       var ta = await ocrImage(shotA, 0.05, 0.42);
-      progress(0.5, 'B padh raha hu...');
+      progress(0.5, t('stB'));
       var tb = await ocrImage(shotB, 0.5, 0.42);
-      progress(0.95, 'Compare kar raha hu...');
+      progress(0.95, t('stCmp'));
       var A = analyzeLabel(ta), B = analyzeLabel(tb);
       if (!A.ok || !B.ok){
-        fail((!A.ok ? 'A' : 'B') + ' ka label padha nahi gaya. Roshni me, label ke seedha saamne se photo lo.', 'cmp');
+        fail(t('errCmpRead', { x: !A.ok ? 'A' : 'B' }), 'cmp');
         return;
       }
-      renderCompare(A, B);
+      lastView = { type: 'compare', A: A, B: B };
+      paintCompare(A, B);
     } catch(e){
-      fail('Compare nahi ho paya. Ek baar aur try karo.', e && (e.stack || e.message || e));
+      fail(t('errCmp'), e && (e.stack || e.message || e));
     }
-  }
-
-  function render(a, rawText){
-    var card = document.getElementById('verdictCard');
-    card.className = 'verdict ' + a.level;
-    document.getElementById('vWord').textContent = a.word;
-    document.getElementById('vSub').textContent = a.sub;
-    var ul = document.getElementById('reasons');
-    ul.innerHTML = '';
-    a.reasons.forEach(function(r){
-      var li = document.createElement('li');
-      li.innerHTML = r;
-      ul.appendChild(li);
-    });
-    var facts = document.getElementById('facts');
-    facts.innerHTML = '';
-    (a.facts || []).forEach(function(f){
-      var s = document.createElement('span');
-      s.textContent = f;
-      facts.appendChild(s);
-    });
-    fillAlts(document.getElementById('alts'), a.alts);
-    var missEl = document.getElementById('missing');
-    missEl.textContent = (a.missing && a.missing.length) ? ('Label pe nahi likha: ' + a.missing.join(', ')) : '';
-    document.getElementById('basis').textContent = a.basisNote;
-    document.getElementById('rawText').textContent = (rawText || '').slice(0, 3000);
-    show(result);
   }
 
   function fillAlts(host, list){
@@ -761,108 +903,136 @@ function missingOf(n){
       link.href = it.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer nofollow sponsored';
-      var t = document.createElement('span');
-      t.className = 'altT';
-      t.textContent = it.t;
+      var tt = document.createElement('span');
+      tt.className = 'altT';
+      tt.textContent = it.t[LANG] || it.t.en;
       var c = document.createElement('span');
       c.className = 'altC';
-      c.textContent = 'Amazon India pe search karo';
-      link.appendChild(t);
+      c.textContent = t('altCta');
+      link.appendChild(tt);
       link.appendChild(c);
       host.appendChild(link);
     });
+  }
+
+  function paintSingle(a, raw){
+    var card = document.getElementById('verdictCard');
+    card.className = 'verdict ' + a.level;
+    document.getElementById('vWord').textContent = t(a.wordKey);
+    document.getElementById('vSub').textContent = t(a.subKey);
+    var ul = document.getElementById('reasons');
+    ul.innerHTML = '';
+    a.reasons.forEach(function(r){
+      var li = document.createElement('li');
+      li.innerHTML = t(r.k, r.p);
+      ul.appendChild(li);
+    });
+    var facts = document.getElementById('facts');
+    facts.innerHTML = '';
+    (a.facts || []).forEach(function(f){
+      var s = document.createElement('span');
+      s.textContent = t(f.k) + ' ' + f.v;
+      facts.appendChild(s);
+    });
+    document.getElementById('missing').textContent =
+      (a.missing && a.missing.length) ? t('missingLine', { list: a.missing.map(function(k){ return t(k); }).join(', ') }) : '';
+    document.getElementById('basis').textContent = t(a.basisKey);
+    fillAlts(document.getElementById('alts'), a.alts);
+    document.getElementById('rawText').textContent = (raw || '').slice(0, 3000);
+    show(result);
   }
 
   function row(label, av, bv, winner){
     var tr = document.createElement('tr');
     var k = document.createElement('td'); k.className = 'k'; k.textContent = label;
     var a = document.createElement('td'); a.className = 'v' + (av === null ? ' none' : '') + (winner === 'a' ? ' win' : '');
-    a.textContent = av === null ? 'nahi mila' : av;
+    a.textContent = av === null ? t('notOnLabel') : av;
     var b = document.createElement('td'); b.className = 'v' + (bv === null ? ' none' : '') + (winner === 'b' ? ' win' : '');
-    b.textContent = bv === null ? 'nahi mila' : bv;
+    b.textContent = bv === null ? t('notOnLabel') : bv;
     tr.appendChild(k); tr.appendChild(a); tr.appendChild(b);
     document.getElementById('cmpRows').appendChild(tr);
   }
 
-  function renderCompare(A, B){
+  function paintCompare(A, B){
     var d = A.score - B.score;
     var winner = Math.abs(d) < 0.75 ? null : (d < 0 ? 'a' : 'b');
     var W = winner === 'a' ? A : B, L = winner === 'a' ? B : A;
     var wn = winner === 'a' ? 'A' : 'B', ln = winner === 'a' ? 'B' : 'A';
 
-    document.getElementById('cmpWin').textContent =
-      winner ? (W.level === 'bad' ? wn + ' kam kharab hai' : wn + ' behtar hai') : 'Dono lagbhag barabar hain';
+    document.getElementById('cmpWin').textContent = winner
+      ? t(W.level === 'bad' ? 'cmpLessBad' : 'cmpBetter', { x: wn })
+      : t('cmpTie');
 
     var why = [];
     if (winner){
       var wa = W.nut, la = L.nut;
       if (wa.sugar !== null && la.sugar !== null && la.sugar - wa.sugar >= 2)
-        why.push('sugar kam (' + wn + ' ' + fmt(wa.sugar) + ' g, ' + ln + ' ' + fmt(la.sugar) + ' g)');
+        why.push(t('whySugar', { x: wn, a: fmt(wa.sugar), y: ln, b: fmt(la.sugar) }));
       if (wa.salt !== null && la.salt !== null && la.salt - wa.salt >= 0.25)
-        why.push('salt kam (' + wn + ' ' + fmt(wa.salt) + ' g, ' + ln + ' ' + fmt(la.salt) + ' g)');
+        why.push(t('whySalt', { x: wn, a: fmt(wa.salt), y: ln, b: fmt(la.salt) }));
       if (wa.satFat !== null && la.satFat !== null && la.satFat - wa.satFat >= 1.5)
-        why.push('sat fat kam (' + wn + ' ' + fmt(wa.satFat) + ' g, ' + ln + ' ' + fmt(la.satFat) + ' g)');
+        why.push(t('whySat', { x: wn, a: fmt(wa.satFat), y: ln, b: fmt(la.satFat) }));
       if (L.ing.additives - W.ing.additives >= 1)
-        why.push('additives kam (' + wn + ' ' + W.ing.additives + ', ' + ln + ' ' + L.ing.additives + ')');
-      if (W.ing.palmOil === false && L.ing.palmOil === true)
-        why.push('palm ya refined oil sirf ' + ln + ' me hai');
-      if (W.ing.maida === false && L.ing.maida === true)
-        why.push('maida sirf ' + ln + ' me hai');
-      if (!why.length) why.push('score ka farak chhota hai, dono ka nutrition kareeb hai');
+        why.push(t('whyAdd', { x: wn, a: W.ing.additives, y: ln, b: L.ing.additives }));
+      if (W.ing.palmOil === false && L.ing.palmOil === true) why.push(t('whyPalm', { y: ln }));
+      if (W.ing.maida === false && L.ing.maida === true) why.push(t('whyMaida', { y: ln }));
+      if (!why.length) why.push(t('whySmall'));
     } else {
-      why.push('Sugar, salt aur additives me bada farak nahi mila');
+      why.push(t('tieWhy'));
     }
     document.getElementById('cmpWhy').textContent = why.slice(0, 2).join(', ') + '.';
 
     var hwA = document.getElementById('hwA'), hwB = document.getElementById('hwB');
-    hwA.textContent = A.word; hwA.className = 'hw ' + A.level;
-    hwB.textContent = B.word; hwB.className = 'hw ' + B.level;
-    document.getElementById('hsA').textContent = A.sub;
-    document.getElementById('hsB').textContent = B.sub;
+    hwA.textContent = t(A.wordKey); hwA.className = 'hw ' + A.level;
+    hwB.textContent = t(B.wordKey); hwB.className = 'hw ' + B.level;
+    document.getElementById('hsA').textContent = t(A.subKey);
+    document.getElementById('hsB').textContent = t(B.subKey);
 
     var rows = document.getElementById('cmpRows');
     rows.innerHTML = '';
-    [['sugar', 'Sugar'], ['salt', 'Salt'], ['satFat', 'Saturated fat'], ['fat', 'Fat'],
-     ['protein', 'Protein'], ['fibre', 'Fibre'], ['calcium', 'Calcium'], ['potassium', 'Potassium'], ['iron', 'Iron']].forEach(function(pair){
-      var k = pair[0], label = pair[1] + ' / 100 g';
+    [['sugar','nSugar','g'],['salt','nSalt','g'],['satFat','nSatFat','g'],['fat','fFatShort','g'],
+     ['protein','nProtein','g'],['fibre','nFibre','g'],['calcium','nCalcium','mg'],
+     ['potassium','nPotassium','mg']].forEach(function(spec){
+      var k = spec[0], unit = spec[2];
       var a = A.nut[k], b = B.nut[k];
       var win = null;
       if (a !== null && b !== null && a !== b){
         var lowerBetter = (k === 'sugar' || k === 'salt' || k === 'satFat' || k === 'fat');
         win = (lowerBetter ? (a < b) : (a > b)) ? 'a' : 'b';
       }
-      var unit = (k === 'calcium' || k === 'potassium' || k === 'iron') ? ' mg' : ' g';
-      var fa = a === null ? null : (unit === ' mg' ? String(Math.round(a)) + unit : fmt(a) + unit);
-      var fb = b === null ? null : (unit === ' mg' ? String(Math.round(b)) + unit : fmt(b) + unit);
-      row(label.replace(' / 100 g', unit === ' mg' ? ' (mg)' : ' / 100 g'), fa, fb, win);
+      var label = t(spec[1]) + (unit === 'mg' ? ' (mg)' : ' / 100 g');
+      var fa = a === null ? null : (unit === 'mg' ? String(Math.round(a)) : fmt(a));
+      var fb = b === null ? null : (unit === 'mg' ? String(Math.round(b)) : fmt(b));
+      row(label, fa, fb, win);
     });
     var cwin = null;
     if (A.ing.additives !== B.ing.additives) cwin = A.ing.additives < B.ing.additives ? 'a' : 'b';
-    row('Additives / INS', String(A.ing.additives), String(B.ing.additives), cwin);
-    row('Palm / refined oil', A.ing.palmOil ? 'haan' : 'nahi', B.ing.palmOil ? 'haan' : 'nahi',
+    row(t('rowAdd'), String(A.ing.additives), String(B.ing.additives), cwin);
+    row(t('rowPalm'), t(A.ing.palmOil ? 'yes' : 'no'), t(B.ing.palmOil ? 'yes' : 'no'),
         A.ing.palmOil === B.ing.palmOil ? null : (A.ing.palmOil ? 'b' : 'a'));
-    row('Maida', A.ing.maida ? 'haan' : 'nahi', B.ing.maida ? 'haan' : 'nahi',
+    row(t('rowMaida'), t(A.ing.maida ? 'yes' : 'no'), t(B.ing.maida ? 'yes' : 'no'),
         A.ing.maida === B.ing.maida ? null : (A.ing.maida ? 'b' : 'a'));
-    row('Chhupa sugar (syrup)', A.ing.syrup ? 'haan' : 'nahi', B.ing.syrup ? 'haan' : 'nahi',
+    row(t('rowSyrup'), t(A.ing.syrup ? 'yes' : 'no'), t(B.ing.syrup ? 'yes' : 'no'),
         A.ing.syrup === B.ing.syrup ? null : (A.ing.syrup ? 'b' : 'a'));
 
     var notes = [];
-    if (A.basisNote.indexOf('nahi mila') >= 0 || B.basisNote.indexOf('nahi mila') >= 0)
-      notes.push('Ek label par nutrition table nahi mila, wahan "nahi mila" likha hai. Wo row compare me nahi li gayi.');
-    notes.push('Sirf label par jo likha hai wahi compare hua hai.');
+    if (A.basisKey === 'bNone' || B.basisKey === 'bNone') notes.push(t('noteMissing'));
+    notes.push(t('noteOnly'));
     document.getElementById('cmpNote').textContent = notes.join(' ');
 
     var head = document.getElementById('cmpAltHead');
     if (winner){
-      head.textContent = ln + ' ke behtar options';
+      head.textContent = t('altsFor', { x: ln });
       fillAlts(document.getElementById('cmpAlts'), L.alts);
     } else {
-      head.textContent = 'Behtar options';
+      head.textContent = t('altsHead');
       fillAlts(document.getElementById('cmpAlts'), A.alts);
     }
     show(cmpResult);
     window.scrollTo(0, 0);
   }
+
+  applyStatic();
 })();
 </script>
 </body>

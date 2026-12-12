@@ -428,6 +428,7 @@ function readNutrition(text){
   var win = b.text;
   var out = { basis: b.basis };
 
+  out.carbs = grabG(win, 'carbohydrat\w*');
   out.sugar = grabG(win, 'sugars?');
   out.protein = grabG(win, 'protein');
   out.fibre = grabG(win, 'fib(?:re|er)');
@@ -464,6 +465,11 @@ function readNutrition(text){
   out.satFat = clean(out.satFat, 100);
   out.fat = clean(out.fat, 100);
   out.salt = clean(out.salt, 25);
+  out.carbs = clean(out.carbs, 100);
+  if (out.satFat !== null && out.fat !== null && out.satFat > out.fat) out.satFat = null;
+  if (out.sugar !== null && out.carbs !== null && out.sugar > out.carbs) out.sugar = null;
+  if (out.fibre !== null && out.carbs !== null && out.fibre > out.carbs) out.fibre = null;
+  if (out.salt !== null && out.salt > 10) out.salt = null;
   return out;
 }
 
@@ -553,14 +559,14 @@ var STAPLES = [
   { id: 'grain', re: /(basmati|sona masoori|toor dal|moong dal|chana dal|rajma|rice)/ }
 ];
 
-var SNACKY = /(biscuit|chips|namkeen|snack|cookie|cracker|peanut|papad|mixture|bhujia|noodle|chocolate|muesli|oats|cereal|wafer|rusk)/;
+var SNACKY = /(biscuit|chips|namkeen|snack|cookie|cracker|peanut|papad|mixture|bhujia|sev|noodle|chocolate|muesli|oats|cereal|wafer|rusk|cola|drink|juice|soda|beverage)/;
 
 function detectStaple(text){
   if (SNACKY.test(text)) return null;
-  if (/salt/.test(text) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
+  var head = text.slice(0, 110);
+  if (/salt/.test(head) && /(iodi|sodium|anti\s*-?caking|free\s*flowing|vacuum evaporation)/.test(text)) return 'salt';
   for (var i = 0; i < STAPLES.length; i++){
-    var m = text.match(new RegExp(STAPLES[i].re.source, 'g'));
-    if (m && m.length >= 2) return STAPLES[i].id;
+    if (new RegExp(STAPLES[i].re.source).test(head)) return STAPLES[i].id;
   }
   return null;
 }

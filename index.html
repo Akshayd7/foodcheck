@@ -60,6 +60,15 @@
     border-radius:99px; padding:7px 12px;
   }
   .basis{font-size:14px; color:var(--muted); margin:0 0 20px}
+  .alts{margin:0 0 10px}
+  a.alt{
+    display:block; text-decoration:none; color:var(--ink);
+    background:#fff; border:1.5px solid var(--line); border-radius:14px;
+    padding:14px 15px; margin:0 0 10px;
+  }
+  a.alt .altT{display:block; font-size:16px; font-weight:650}
+  a.alt .altC{display:block; font-size:14px; color:#1d4ed8; margin-top:3px}
+  .aff{font-size:13px; color:#8b97a8; margin:0 0 20px}
   details.raw{margin:0 0 20px}
   details.raw summary{font-size:14px; color:var(--muted); cursor:pointer}
   details.raw pre{
@@ -104,6 +113,9 @@
     <ul id="reasons"></ul>
     <div id="facts" class="facts"></div>
     <p id="basis" class="basis"></p>
+    <h2>Is se behtar options</h2>
+    <div id="alts" class="alts"></div>
+    <p class="aff">Ye Amazon India ke search links hain. Inse kuch kharida to commission mil sakta hai.</p>
     <details class="raw"><summary>Label se padha gaya text</summary><pre id="rawText"></pre></details>
     <button id="btnAgain" class="big" type="button">Dobara check karo</button>
   </section>
@@ -121,6 +133,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
+/* ==================================================================
+   AMAZON AFFILIATE TAG
+   Replace the placeholder below with the real Associates tag
+   (looks like "something-21"). This is the only line to change.
+   ================================================================== */
+var AMAZON_TAG = 'PLACEHOLDER-TAG-21';
+
 /* ==== ANALYSIS-START ==== */
 function num(s){ return parseFloat(String(s).replace(',', '.')); }
 
@@ -215,6 +234,77 @@ var ADDITIVE_WORDS = [
   'modified starch', 'thickener', 'texturizer', 'texturiser'
 ];
 
+/* Product type, used only to pick same-category alternatives. */
+var CATS = [
+  { id: 'biscuit', re: /(biscuit|cookie|cookies|cracker|wafer|rusk|marie|khari)/ },
+  { id: 'noodle',  re: /(noodle|noodles|pasta|macaroni|vermicelli|sewai|hakka)/ },
+  { id: 'cereal',  re: /(oats|muesli|granola|corn flakes|cereal|dalia|porridge)/ },
+  { id: 'drink',   re: /(carbonated|soft drink|juice|beverage|drink|soda|squash|sharbat|cola|energy drink)/ },
+  { id: 'dairy',   re: /(milk|curd|yogurt|yoghurt|paneer|cheese|butter|ghee|lassi|cream)/ },
+  { id: 'sauce',   re: /(ketchup|sauce|mayonnaise|mayo|jam|spread|chutney|pickle|achaar)/ },
+  { id: 'sweet',   re: /(chocolate|cocoa|toffee|candy|mithai|ice cream|dessert|sweet)/ },
+  { id: 'snack',   re: /(chips|potato|namkeen|bhujia|sev|mixture|nacho|popcorn|puff|extruded|snack)/ }
+];
+
+/* Every query below was opened on amazon.in and returns real results. */
+var ALT = {
+  biscuit: [
+    { t: 'Whole wheat biscuits (maida nahi)', q: 'whole wheat biscuits no maida' },
+    { t: 'Sugar-free biscuits', q: 'sugar free biscuits' }
+  ],
+  snack: [
+    { t: 'Roasted chana', q: 'roasted chana' },
+    { t: 'Baked namkeen (palm oil nahi)', q: 'baked namkeen no palm oil' }
+  ],
+  drink: [
+    { t: 'Coconut water (no added sugar)', q: 'coconut water no added sugar' },
+    { t: 'Unsweetened green tea', q: 'unsweetened green tea' }
+  ],
+  cereal: [
+    { t: 'Plain oats', q: 'plain oats' },
+    { t: 'Muesli (no added sugar)', q: 'no added sugar muesli' }
+  ],
+  dairy: [
+    { t: 'Plain curd', q: 'plain curd' },
+    { t: 'Low fat paneer', q: 'low fat paneer' }
+  ],
+  noodle: [
+    { t: 'Whole wheat noodles', q: 'whole wheat noodles' },
+    { t: 'Millet noodles', q: 'millet noodles' }
+  ],
+  sauce: [
+    { t: 'Ketchup (no added sugar)', q: 'no added sugar ketchup' },
+    { t: 'Tomato puree (no preservatives)', q: 'tomato puree no preservatives' }
+  ],
+  sweet: [
+    { t: 'Dark chocolate 70%', q: 'dark chocolate 70 cocoa' },
+    { t: 'Date-based sweets (no added sugar)', q: 'dates sweets no added sugar' }
+  ],
+  generic: [
+    { t: 'Snacks (palm oil nahi)', q: 'healthy snacks no palm oil' },
+    { t: 'Roasted chana', q: 'roasted chana' }
+  ]
+};
+
+function detectCategory(text){
+  for (var i = 0; i < CATS.length; i++){
+    if (CATS[i].re.test(text)) return CATS[i].id;
+  }
+  return 'generic';
+}
+
+function amzLink(q){
+  var url = 'https://www.amazon.in/s?k=' + encodeURIComponent(q).replace(/%20/g, '+');
+  if (AMAZON_TAG) url += '&tag=' + encodeURIComponent(AMAZON_TAG);
+  return url;
+}
+
+function alternativesFor(text){
+  var cat = detectCategory(text);
+  var list = ALT[cat] || ALT.generic;
+  return list.map(function(a){ return { t: a.t, url: amzLink(a.q) }; });
+}
+
 function analyzeLabel(rawText){
   var text = norm(rawText);
   var flags = [];
@@ -226,21 +316,21 @@ function analyzeLabel(rawText){
 
   /* --- nutrition based --- */
   if (nut.sugar !== null){
-    if (nut.sugar >= 22.5) add(3, '<b>Sugar ' + fmt(nut.sugar) + ' g</b> per 100 g — bahut zyada');
-    else if (nut.sugar >= 10) add(1.8, '<b>Sugar ' + fmt(nut.sugar) + ' g</b> per 100 g — zyada hai');
+    if (nut.sugar >= 22.5) add(3, '<b>Sugar ' + fmt(nut.sugar) + ' g</b> per 100 g, bahut zyada');
+    else if (nut.sugar >= 10) add(1.8, '<b>Sugar ' + fmt(nut.sugar) + ' g</b> per 100 g, zyada hai');
     else if (nut.sugar <= 5) add(-1.2, 'Sugar kam hai (' + fmt(nut.sugar) + ' g per 100 g)');
   }
   if (nut.salt !== null){
-    if (nut.salt >= 1.5) add(3, '<b>Salt ' + fmt(nut.salt) + ' g</b> per 100 g — bahut zyada');
-    else if (nut.salt >= 0.75) add(1.5, 'Salt ' + fmt(nut.salt) + ' g per 100 g — thoda zyada');
+    if (nut.salt >= 1.5) add(3, '<b>Salt ' + fmt(nut.salt) + ' g</b> per 100 g, bahut zyada');
+    else if (nut.salt >= 0.75) add(1.5, 'Salt ' + fmt(nut.salt) + ' g per 100 g, thoda zyada');
     else if (nut.salt <= 0.3) add(-1, 'Salt kam hai (' + fmt(nut.salt) + ' g per 100 g)');
   }
   if (nut.satFat !== null){
-    if (nut.satFat >= 5) add(2, 'Saturated fat ' + fmt(nut.satFat) + ' g per 100 g — zyada');
+    if (nut.satFat >= 5) add(2, 'Saturated fat ' + fmt(nut.satFat) + ' g per 100 g, zyada');
     else if (nut.satFat >= 2) add(1, 'Saturated fat ' + fmt(nut.satFat) + ' g per 100 g');
   }
-  if (nut.protein !== null && nut.protein >= 10) add(-1, 'Protein ' + fmt(nut.protein) + ' g per 100 g — achha');
-  if (nut.fibre !== null && nut.fibre >= 6) add(-0.8, 'Fibre ' + fmt(nut.fibre) + ' g per 100 g — achha');
+  if (nut.protein !== null && nut.protein >= 10) add(-1, 'Protein ' + fmt(nut.protein) + ' g per 100 g, achha');
+  if (nut.fibre !== null && nut.fibre >= 6) add(-0.8, 'Fibre ' + fmt(nut.fibre) + ' g per 100 g, achha');
 
   /* --- ingredient based --- */
   if (hasIng){
@@ -320,7 +410,8 @@ function analyzeLabel(rawText){
 
   return {
     ok: true, level: level, word: word, sub: sub, reasons: out,
-    facts: factsOf(nut), basisNote: basisNote
+    facts: factsOf(nut), basisNote: basisNote,
+    alts: alternativesFor(text)
   };
 }
 
@@ -451,6 +542,24 @@ function factsOf(n){
       var s = document.createElement('span');
       s.textContent = f;
       facts.appendChild(s);
+    });
+    var alts = document.getElementById('alts');
+    alts.innerHTML = '';
+    (a.alts || []).forEach(function(it){
+      var link = document.createElement('a');
+      link.className = 'alt';
+      link.href = it.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer nofollow sponsored';
+      var t = document.createElement('span');
+      t.className = 'altT';
+      t.textContent = it.t;
+      var c = document.createElement('span');
+      c.className = 'altC';
+      c.textContent = 'Amazon India pe search karo';
+      link.appendChild(t);
+      link.appendChild(c);
+      alts.appendChild(link);
     });
     document.getElementById('basis').textContent = a.basisNote;
     document.getElementById('rawText').textContent = (rawText || '').slice(0, 3000);

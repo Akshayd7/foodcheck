@@ -924,7 +924,7 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
     show(pick);
   }
 
-  function prepImage(file, opts){
+  function loadImageOnce(file, opts){
     opts = opts || {};
     var maxPx = opts.max || 2000;
     var filter = opts.filter || 'grayscale(1) contrast(1.35) brightness(1.06)';
@@ -951,6 +951,15 @@ T.fSatShort = { en: 'Sat fat', hi: 'Sat fat' };
       img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('image')); };
       img.src = url;
     });
+  }
+
+  async function prepImage(file, opts){
+    var lastErr = null;
+    for (var i = 0; i < 3; i++){
+      try { return await loadImageOnce(file, opts); }
+      catch(e){ lastErr = e; await new Promise(function(r){ setTimeout(r, 500); }); }
+    }
+    throw lastErr || new Error('image');
   }
 
   function shrink(file){ return prepImage(file, {}); }
